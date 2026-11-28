@@ -4,14 +4,20 @@ Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/d
 
 > This is an independent, community-developed project. It is not an official DeepSeek product and is not affiliated with, endorsed by, or sponsored by DeepSeek.
 
-## 功能
+## 功能概述
 
-- 使用 DeepSeek `deepseek-flash` 模型进行普通对话，可开启深度思考和联网搜索。请求使用 HIGH 内容审查。
-- 发送消息时加入设备本地日期、精确到分钟的时间和时区。Android 上可授权加入城市级位置。
+- 使用 DeepSeek `deepseek-flash` 模型进行普通对话，可开启深度思考和联网搜索。
+- 发送消息时加入设备本地日期、精确到分钟的时间和时区，避免AI回答出现时间幻觉。Android 上可授权加入城市级位置。
 - 在设备本地管理多个会话、保存历史并导入或导出 ZIP。导入会替换当前设备上的会话和附件。
 - 可主动选择图片或受支持的文档。附件会上传至 DeepSeek，由模型读取受支持的内容。
 - 支持 Markdown、语法高亮、KaTeX 公式和 Mermaid 图表。
 - 支持语音输入和朗读，相关请求使用 DeepSeek API。语音输入需要麦克风权限。
+- 支持自主皮肤更换，目前支持原版，尊贵黑金，樱粉，琥珀，青翠皮肤。
+- 聊天数据导入新增进度条
+
+## 皮肤预览
+
+![五种皮肤预览（经典蓝、尊贵黑金、樱粉、琥珀、青翠）](docs/images/skin-preview.png)
 
 ## 技术栈
 
@@ -19,10 +25,10 @@ React、TypeScript、Rspack、Zustand、IndexedDB、Capacitor、Java、Gradle、
 
 ## 本地开发
 
-需要 Git、Node.js 22.23.2 或兼容版本、pnpm 11.25.0。将 `OWNER` 替换为 GitHub 仓库所有者。
+需要 Git、Node.js 22.23.2 或兼容版本、pnpm 11.25.0。
 
 ```sh
-git clone https://github.com/OWNER/chat-demo-android.git
+git clone https://github.com/czx6688/chat-demo-android.git
 cd chat-demo-android
 pnpm install --frozen-lockfile
 pnpm dev
