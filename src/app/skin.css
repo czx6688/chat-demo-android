@@ -1,0 +1,525 @@
+/**
+ * 皮肤配色。
+ *
+ * 每套皮肤只覆盖官方主题的别名变量（--dsw-alias-* / --dsw-specific-*），
+ * 浅色写在 body[data-ds-skin='…']，深色写在 body[data-ds-dark-theme][data-ds-skin='…']。
+ * classic（经典蓝）不定义覆盖，沿用 theme.css 的官方配色。
+ */
+
+/* ---------- 尊贵黑金 ---------- */
+body[data-ds-skin='black-gold'] {
+  --dsw-alias-bg-base: #f0dcae;
+  --dsw-alias-bg-layer-2: #f7e8c4;
+  --dsw-alias-bg-layer-3: #fdf4e0;
+  --dsw-alias-bg-skeleton: rgba(161, 119, 15, 0.12);
+  --dsw-alias-border-inverted: rgba(122, 92, 30, 0.08);
+  --dsw-alias-border-l1: rgba(122, 92, 30, 0.12);
+  --dsw-alias-border-l2-darkmode-thin: rgba(122, 92, 30, 0.14);
+  --dsw-alias-border-l2: rgba(122, 92, 30, 0.2);
+  --dsw-alias-border-l3: rgba(122, 92, 30, 0.28);
+  --dsw-alias-brand-primary-invert: #a1770f;
+  --dsw-alias-brand-primary: #a1770f;
+  --dsw-alias-brand-text: #8a6410;
+  --dsw-alias-button-contrast-fill: #3d3320;
+  --dsw-alias-button-elevated-fill: #fffaf0;
+  --dsw-alias-button-ghost-active-border: #d8bc74;
+  --dsw-alias-button-ghost-active-fill: #f3e2b8;
+  --dsw-alias-button-ghost-active-hover: #ecd8a4;
+  --dsw-alias-button-primary-fill: #a1770f;
+  --dsw-alias-button-primary-hover: #8a6410;
+  --dsw-alias-interactive-bg-active: rgba(161, 119, 15, 0.18);
+  --dsw-alias-interactive-bg-hover-danger: rgba(236, 19, 19, 0.06);
+  --dsw-alias-interactive-bg-hover: rgba(161, 119, 15, 0.1);
+  --dsw-alias-interactive-bg-hover-accent: rgba(161, 119, 15, 0.2);
+  --dsw-alias-label-caption: #9a8762;
+  --dsw-alias-label-dimmed: #d8caaf;
+  --dsw-alias-label-primary: #2b2418;
+  --dsw-alias-label-secondary: #66563a;
+  --dsw-alias-label-tertiary: #857252;
+  --dsw-alias-markdown-citation: #eedcb6;
+  --dsw-alias-markdown-code-block-banner: #f4e5c3;
+  --dsw-alias-markdown-code-block: #f8ecd3;
+  --dsw-alias-markdown-inline-code: #eedcb6;
+  --dsw-alias-markdown-placeholder: #e8d3ab;
+  --dsw-alias-markdown-tag: #f1e1bd;
+  --dsw-alias-toast-bg: #3d3320;
+  --dsw-alias-tooltip-bg: #3d3320;
+  --dsw-specific-bubble: #e9d09a;
+  --dsw-specific-input-major: #fbf0d6;
+  --dsw-specific-login-input: #f6e4c0;
+  --dsw-specific-selector: #e7cf9c;
+  --dsw-specific-sidebar-fill: #ead6a6;
+  --dsw-specific-sidebar-nav-item-active-accent: #ecd8a4;
+  --dsw-specific-sidebar-nav-item-hover: #e4cfa0;
+
+  background-image: radial-gradient(120% 90% at 50% 0%, #f9eccb 0%, #f0dcae 45%, #e6cd99 100%);
+}
+
+body[data-ds-dark-theme][data-ds-skin='black-gold'] {
+  --dsw-alias-bg-base: #0a0908;
+  --dsw-alias-bg-layer-2: #191510;
+  --dsw-alias-bg-layer-3: #221c14;
+  --dsw-alias-bg-skeleton: rgba(212, 175, 55, 0.08);
+  --dsw-alias-border-inverted: rgba(212, 175, 55, 0.06);
+  --dsw-alias-border-l1: rgba(212, 175, 55, 0.1);
+  --dsw-alias-border-l2-darkmode-thin: rgba(212, 175, 55, 0.1);
+  --dsw-alias-border-l2: rgba(212, 175, 55, 0.16);
+  --dsw-alias-border-l3: rgba(212, 175, 55, 0.24);
+  --dsw-alias-brand-primary-invert: #e8c96a;
+  --dsw-alias-brand-primary: #d4af37;
+  --dsw-alias-brand-text: #e8c96a;
+  --dsw-alias-button-contrast-fill: #f5e6b8;
+  --dsw-alias-button-elevated-fill: #262014;
+  --dsw-alias-button-ghost-active-border: #7a6224;
+  --dsw-alias-button-ghost-active-fill: #2b2414;
+  --dsw-alias-button-ghost-active-hover: #342b16;
+  --dsw-alias-button-primary-fill: #a1770f;
+  --dsw-alias-button-primary-hover: #b8860b;
+  --dsw-alias-interactive-bg-active: rgba(212, 175, 55, 0.16);
+  --dsw-alias-interactive-bg-hover-danger: rgba(242, 90, 90, 0.15);
+  --dsw-alias-interactive-bg-hover: rgba(212, 175, 55, 0.1);
+  --dsw-alias-interactive-bg-hover-accent: rgba(212, 175, 55, 0.24);
+  --dsw-alias-label-caption: #8a7d62;
+  --dsw-alias-label-dimmed: #4c4230;
+  --dsw-alias-label-primary: #f4ead2;
+  --dsw-alias-label-secondary: #cdbb92;
+  --dsw-alias-label-tertiary: #a3936d;
+  --dsw-alias-markdown-citation: #221c14;
+  --dsw-alias-markdown-code-block-banner: #201a12;
+  --dsw-alias-markdown-code-block: #191510;
+  --dsw-alias-markdown-inline-code: #241d12;
+  --dsw-alias-markdown-placeholder: #221c14;
+  --dsw-alias-markdown-tag: #221c14;
+  --dsw-alias-toast-bg: #2b2414;
+  --dsw-alias-tooltip-bg: #2b2414;
+  --dsw-specific-bubble: #241d12;
+  --dsw-specific-input-major: #17130e;
+  --dsw-specific-login-input: #14110c;
+  --dsw-specific-selector: #2b2414;
+  --dsw-specific-sidebar-fill: #12100c;
+  --dsw-specific-sidebar-nav-item-active-accent: #2c2415;
+  --dsw-specific-sidebar-nav-item-hover: #1d1811;
+
+  background-image: radial-gradient(120% 90% at 50% 0%, #17130d 0%, #0a0908 55%, #090909 100%);
+}
+
+/* 黑金的按钮质感：深黑渐变底 + 细金边 + 金色图标/文字 + 柔和阴影，
+   不使用生硬的纯黑描边；浅色和深色都保持「黑底 + 金饰」的层次。 */
+body[data-ds-skin='black-gold'] [class*='sendButton'] {
+  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  color: #e8c96a;
+  box-shadow:
+    0 2px 10px rgba(20, 17, 11, 0.28),
+    inset 0 1px 0 rgba(232, 201, 106, 0.22);
+}
+
+body[data-ds-skin='black-gold'] [class*='sendButton']:hover {
+  background: linear-gradient(145deg, #4a3d25 0%, #1c1810 100%);
+  border-color: rgba(232, 201, 106, 0.8);
+}
+
+body[data-ds-dark-theme][data-ds-skin='black-gold'] [class*='sendButton'] {
+  background: linear-gradient(145deg, #2c2518 0%, #12100b 100%);
+  border-color: rgba(212, 175, 55, 0.5);
+  color: #e8c96a;
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(232, 201, 106, 0.18);
+}
+
+/* 开关：未开启为透明底 + 低饱和金边；开启态深黑底 + 金边 + 金色文字 */
+body[data-ds-skin='black-gold'] [class*='toggle-'] {
+  border: 1px solid rgba(161, 119, 15, 0.32);
+  background: transparent;
+}
+
+body[data-ds-skin='black-gold'] [class*='toggle'][class*='selected'] {
+  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
+  border-color: rgba(212, 175, 55, 0.65);
+  color: #e8c96a;
+  box-shadow:
+    0 2px 8px rgba(20, 17, 11, 0.22),
+    inset 0 1px 0 rgba(232, 201, 106, 0.2);
+}
+
+body[data-ds-dark-theme][data-ds-skin='black-gold'] [class*='toggle'][class*='selected'] {
+  background: linear-gradient(145deg, #2c2518 0%, #12100b 100%);
+  border-color: rgba(212, 175, 55, 0.55);
+  color: #e8c96a;
+}
+
+/* 开启新对话：黑金材质按钮 */
+body[data-ds-skin='black-gold'] [class*='newChat-'] {
+  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  color: #e8c96a;
+  box-shadow:
+    0 2px 10px rgba(20, 17, 11, 0.22),
+    inset 0 1px 0 rgba(232, 201, 106, 0.2);
+}
+
+body[data-ds-dark-theme][data-ds-skin='black-gold'] [class*='newChat-'] {
+  background: linear-gradient(145deg, #2c2518 0%, #12100b 100%);
+  border-color: rgba(212, 175, 55, 0.5);
+  color: #e8c96a;
+}
+
+/* 选中的皮肤胶囊：深黑底 + 金边 */
+body[data-ds-skin='black-gold'] [class*='skinOptionSelected'] {
+  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
+  border-color: rgba(212, 175, 55, 0.7);
+  color: #e8c96a;
+  box-shadow: 0 2px 10px rgba(20, 17, 11, 0.2);
+}
+
+/* 设置页/弹窗里的按钮与选择器同样使用黑金材质，保证全局一致 */
+body[data-ds-skin='black-gold'] [data-ds-button='primary'],
+body[data-ds-skin='black-gold'] [data-ds-button='outlined'] {
+  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  color: #e8c96a;
+  box-shadow:
+    0 2px 10px rgba(20, 17, 11, 0.2),
+    inset 0 1px 0 rgba(232, 201, 106, 0.2);
+}
+
+body[data-ds-skin='black-gold'] [data-ds-button='primary']:hover:not(:disabled),
+body[data-ds-skin='black-gold'] [data-ds-button='outlined']:hover:not(:disabled) {
+  background: linear-gradient(145deg, #4a3d25 0%, #1c1810 100%);
+  border-color: rgba(232, 201, 106, 0.8);
+}
+
+body[data-ds-dark-theme][data-ds-skin='black-gold'] [data-ds-button='primary'],
+body[data-ds-dark-theme][data-ds-skin='black-gold'] [data-ds-button='outlined'] {
+  background: linear-gradient(145deg, #2c2518 0%, #12100b 100%);
+  border-color: rgba(212, 175, 55, 0.5);
+  color: #e8c96a;
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(232, 201, 106, 0.18);
+}
+
+/* 语言 / 音色 / 地区选择器：黑金胶囊 */
+body[data-ds-skin='black-gold'] [data-ds-select] {
+  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  color: #e8c96a;
+  box-shadow: inset 0 1px 0 rgba(232, 201, 106, 0.2);
+}
+
+body[data-ds-skin='black-gold'] [data-ds-select] [class*='placeholder'] {
+  color: rgba(232, 201, 106, 0.62);
+}
+
+body[data-ds-dark-theme][data-ds-skin='black-gold'] [data-ds-select] {
+  background: linear-gradient(145deg, #2c2518 0%, #12100b 100%);
+  border-color: rgba(212, 175, 55, 0.5);
+  color: #e8c96a;
+}
+
+/* 主题卡片与设置导航选中态 */
+body[data-ds-skin='black-gold'] [class*='themeOptionSelected'] {
+  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
+  border: 1px solid rgba(212, 175, 55, 0.6);
+  color: #e8c96a;
+  box-shadow:
+    0 2px 10px rgba(20, 17, 11, 0.18),
+    inset 0 1px 0 rgba(232, 201, 106, 0.2);
+}
+
+body[data-ds-dark-theme][data-ds-skin='black-gold'] [class*='themeOptionSelected'] {
+  background: linear-gradient(145deg, #2c2518 0%, #12100b 100%);
+  border-color: rgba(212, 175, 55, 0.5);
+  color: #e8c96a;
+}
+
+body[data-ds-skin='black-gold'] [class*='navItemActive'] {
+  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
+  color: #e8c96a;
+  box-shadow: inset 0 1px 0 rgba(232, 201, 106, 0.2);
+}
+
+body[data-ds-dark-theme][data-ds-skin='black-gold'] [class*='navItemActive'] {
+  background: linear-gradient(145deg, #2c2518 0%, #12100b 100%);
+  color: #e8c96a;
+}
+
+/* ---------- 樱粉 ---------- */
+body[data-ds-skin='rose'] {
+  --dsw-alias-bg-base: #fff5f7;
+  --dsw-alias-bg-layer-2: #fffafb;
+  --dsw-alias-bg-layer-3: #fffdfd;
+  --dsw-alias-bg-skeleton: rgba(214, 51, 108, 0.08);
+  --dsw-alias-border-l1: rgba(214, 51, 108, 0.1);
+  --dsw-alias-border-l2-darkmode-thin: rgba(214, 51, 108, 0.12);
+  --dsw-alias-border-l2: rgba(214, 51, 108, 0.18);
+  --dsw-alias-border-l3: rgba(214, 51, 108, 0.26);
+  --dsw-alias-brand-primary-invert: #c2255c;
+  --dsw-alias-brand-primary: #c2255c;
+  --dsw-alias-brand-text: #a61e4d;
+  --dsw-alias-button-contrast-fill: #5f3542;
+  --dsw-alias-button-elevated-fill: #fffdfd;
+  --dsw-alias-button-ghost-active-border: #f2a7bf;
+  --dsw-alias-button-ghost-active-fill: #fce7ee;
+  --dsw-alias-button-ghost-active-hover: #f9d6e2;
+  --dsw-alias-button-primary-fill: #c2255c;
+  --dsw-alias-button-primary-hover: #a61e4d;
+  --dsw-alias-interactive-bg-active: rgba(194, 37, 92, 0.16);
+  --dsw-alias-interactive-bg-hover: rgba(194, 37, 92, 0.08);
+  --dsw-alias-interactive-bg-hover-accent: rgba(194, 37, 92, 0.18);
+  --dsw-alias-label-caption: #b08a97;
+  --dsw-alias-label-dimmed: #e6ccd5;
+  --dsw-alias-label-primary: #3a2a30;
+  --dsw-alias-label-secondary: #7a5a65;
+  --dsw-alias-label-tertiary: #9a7682;
+  --dsw-alias-markdown-citation: #fbe9ef;
+  --dsw-alias-markdown-code-block-banner: #fdf1f5;
+  --dsw-alias-markdown-code-block: #fef6f8;
+  --dsw-alias-markdown-inline-code: #fbe9ef;
+  --dsw-alias-markdown-placeholder: #f8e3ea;
+  --dsw-alias-markdown-tag: #fbeef2;
+  --dsw-alias-toast-bg: #5f3542;
+  --dsw-alias-tooltip-bg: #5f3542;
+  --dsw-specific-bubble: #fce7ee;
+  --dsw-specific-input-major: #fffafb;
+  --dsw-specific-login-input: #fdf3f6;
+  --dsw-specific-selector: #fbe8ee;
+  --dsw-specific-sidebar-fill: #fdeef2;
+  --dsw-specific-sidebar-nav-item-active-accent: #fbdfe8;
+  --dsw-specific-sidebar-nav-item-hover: #f8e2e9;
+
+  background-image: radial-gradient(120% 90% at 50% 0%, #fff9fa 0%, #fff5f7 45%, #ffecef 100%);
+}
+
+body[data-ds-dark-theme][data-ds-skin='rose'] {
+  --dsw-alias-bg-base: #140d10;
+  --dsw-alias-bg-layer-2: #24151b;
+  --dsw-alias-bg-layer-3: #2c1920;
+  --dsw-alias-bg-skeleton: rgba(255, 138, 179, 0.08);
+  --dsw-alias-border-l1: rgba(255, 138, 179, 0.12);
+  --dsw-alias-border-l2-darkmode-thin: rgba(255, 138, 179, 0.1);
+  --dsw-alias-border-l2: rgba(255, 138, 179, 0.18);
+  --dsw-alias-border-l3: rgba(255, 138, 179, 0.26);
+  --dsw-alias-brand-primary-invert: #ffa9c6;
+  --dsw-alias-brand-primary: #ff8ab3;
+  --dsw-alias-brand-text: #ffa9c6;
+  --dsw-alias-button-contrast-fill: #ffe3ec;
+  --dsw-alias-button-elevated-fill: #331a24;
+  --dsw-alias-button-ghost-active-border: #8a3350;
+  --dsw-alias-button-ghost-active-fill: #331a24;
+  --dsw-alias-button-ghost-active-hover: #3d1f2b;
+  --dsw-alias-button-primary-fill: #b0305e;
+  --dsw-alias-button-primary-hover: #c93a6c;
+  --dsw-alias-interactive-bg-active: rgba(255, 138, 179, 0.16);
+  --dsw-alias-interactive-bg-hover: rgba(255, 138, 179, 0.1);
+  --dsw-alias-interactive-bg-hover-accent: rgba(255, 138, 179, 0.24);
+  --dsw-alias-label-caption: #a98a94;
+  --dsw-alias-label-dimmed: #553b45;
+  --dsw-alias-label-primary: #f7e6ec;
+  --dsw-alias-label-secondary: #dbb4c1;
+  --dsw-alias-label-tertiary: #b98a9a;
+  --dsw-alias-markdown-citation: #2c1920;
+  --dsw-alias-markdown-code-block-banner: #28171d;
+  --dsw-alias-markdown-code-block: #1a1015;
+  --dsw-alias-markdown-inline-code: #2c1920;
+  --dsw-alias-markdown-placeholder: #2c1920;
+  --dsw-alias-markdown-tag: #2c1920;
+  --dsw-alias-toast-bg: #331a24;
+  --dsw-alias-tooltip-bg: #331a24;
+  --dsw-specific-bubble: #2a171f;
+  --dsw-specific-input-major: #1a1015;
+  --dsw-specific-login-input: #170e12;
+  --dsw-specific-selector: #331a24;
+  --dsw-specific-sidebar-fill: #1a1015;
+  --dsw-specific-sidebar-nav-item-active-accent: #351c26;
+  --dsw-specific-sidebar-nav-item-hover: #24151b;
+
+  background-image: radial-gradient(120% 90% at 50% 0%, #1f1117 0%, #140d10 55%, #100b0d 100%);
+}
+
+/* ---------- 琥珀 ---------- */
+body[data-ds-skin='amber'] {
+  --dsw-alias-bg-base: #fffaf0;
+  --dsw-alias-bg-layer-2: #fffdf7;
+  --dsw-alias-bg-layer-3: #fffefb;
+  --dsw-alias-bg-skeleton: rgba(176, 114, 10, 0.08);
+  --dsw-alias-border-l1: rgba(176, 114, 10, 0.1);
+  --dsw-alias-border-l2-darkmode-thin: rgba(176, 114, 10, 0.12);
+  --dsw-alias-border-l2: rgba(176, 114, 10, 0.18);
+  --dsw-alias-border-l3: rgba(176, 114, 10, 0.26);
+  --dsw-alias-brand-primary-invert: #b0720a;
+  --dsw-alias-brand-primary: #b0720a;
+  --dsw-alias-brand-text: #8f5c08;
+  --dsw-alias-button-contrast-fill: #4d3d1d;
+  --dsw-alias-button-elevated-fill: #fffefb;
+  --dsw-alias-button-ghost-active-border: #e0b566;
+  --dsw-alias-button-ghost-active-fill: #f9e9c8;
+  --dsw-alias-button-ghost-active-hover: #f5ddae;
+  --dsw-alias-button-primary-fill: #b0720a;
+  --dsw-alias-button-primary-hover: #8f5c08;
+  --dsw-alias-interactive-bg-active: rgba(176, 114, 10, 0.16);
+  --dsw-alias-interactive-bg-hover: rgba(176, 114, 10, 0.08);
+  --dsw-alias-interactive-bg-hover-accent: rgba(176, 114, 10, 0.18);
+  --dsw-alias-label-caption: #a9936b;
+  --dsw-alias-label-dimmed: #e3d6b8;
+  --dsw-alias-label-primary: #33280f;
+  --dsw-alias-label-secondary: #6f5c36;
+  --dsw-alias-label-tertiary: #8f7a4e;
+  --dsw-alias-markdown-citation: #f9ecd0;
+  --dsw-alias-markdown-code-block-banner: #fbf2dd;
+  --dsw-alias-markdown-code-block: #fdf8ec;
+  --dsw-alias-markdown-inline-code: #f9ecd0;
+  --dsw-alias-markdown-placeholder: #f6e7c7;
+  --dsw-alias-markdown-tag: #faf0d8;
+  --dsw-alias-toast-bg: #4d3d1d;
+  --dsw-alias-tooltip-bg: #4d3d1d;
+  --dsw-specific-bubble: #f9e9c8;
+  --dsw-specific-input-major: #fffdf7;
+  --dsw-specific-login-input: #fdf6e6;
+  --dsw-specific-selector: #f7ebd2;
+  --dsw-specific-sidebar-fill: #fdf2da;
+  --dsw-specific-sidebar-nav-item-active-accent: #f8e7c2;
+  --dsw-specific-sidebar-nav-item-hover: #f7ecd7;
+
+  background-image: radial-gradient(120% 90% at 50% 0%, #fffcf4 0%, #fffaf0 45%, #fdf2da 100%);
+}
+
+body[data-ds-dark-theme][data-ds-skin='amber'] {
+  --dsw-alias-bg-base: #12100a;
+  --dsw-alias-bg-layer-2: #211c12;
+  --dsw-alias-bg-layer-3: #292216;
+  --dsw-alias-bg-skeleton: rgba(240, 180, 41, 0.08);
+  --dsw-alias-border-l1: rgba(240, 180, 41, 0.1);
+  --dsw-alias-border-l2-darkmode-thin: rgba(240, 180, 41, 0.1);
+  --dsw-alias-border-l2: rgba(240, 180, 41, 0.16);
+  --dsw-alias-border-l3: rgba(240, 180, 41, 0.24);
+  --dsw-alias-brand-primary-invert: #f6c85f;
+  --dsw-alias-brand-primary: #f0b429;
+  --dsw-alias-brand-text: #f6c85f;
+  --dsw-alias-button-contrast-fill: #f6e7c0;
+  --dsw-alias-button-elevated-fill: #2d2617;
+  --dsw-alias-button-ghost-active-border: #7d641f;
+  --dsw-alias-button-ghost-active-fill: #2d2617;
+  --dsw-alias-button-ghost-active-hover: #372e1b;
+  --dsw-alias-button-primary-fill: #a97a0a;
+  --dsw-alias-button-primary-hover: #c08c0c;
+  --dsw-alias-interactive-bg-active: rgba(240, 180, 41, 0.16);
+  --dsw-alias-interactive-bg-hover: rgba(240, 180, 41, 0.1);
+  --dsw-alias-interactive-bg-hover-accent: rgba(240, 180, 41, 0.24);
+  --dsw-alias-label-caption: #a5906a;
+  --dsw-alias-label-dimmed: #574a2e;
+  --dsw-alias-label-primary: #f7eccf;
+  --dsw-alias-label-secondary: #d9c28f;
+  --dsw-alias-label-tertiary: #b09a6b;
+  --dsw-alias-markdown-citation: #292216;
+  --dsw-alias-markdown-code-block-banner: #241e13;
+  --dsw-alias-markdown-code-block: #19150d;
+  --dsw-alias-markdown-inline-code: #2a2316;
+  --dsw-alias-markdown-placeholder: #292216;
+  --dsw-alias-markdown-tag: #292216;
+  --dsw-alias-toast-bg: #2d2617;
+  --dsw-alias-tooltip-bg: #2d2617;
+  --dsw-specific-bubble: #241b0d;
+  --dsw-specific-input-major: #17140d;
+  --dsw-specific-login-input: #14110a;
+  --dsw-specific-selector: #2d2617;
+  --dsw-specific-sidebar-fill: #171307;
+  --dsw-specific-sidebar-nav-item-active-accent: #322a16;
+  --dsw-specific-sidebar-nav-item-hover: #211c12;
+
+  background-image: radial-gradient(120% 90% at 50% 0%, #1a160c 0%, #12100a 55%, #0e0c08 100%);
+}
+
+/* ---------- 青翠 ---------- */
+body[data-ds-skin='jade'] {
+  --dsw-alias-bg-base: #f4fbf6;
+  --dsw-alias-bg-layer-2: #fbfefc;
+  --dsw-alias-bg-layer-3: #fefffe;
+  --dsw-alias-bg-skeleton: rgba(15, 122, 85, 0.08);
+  --dsw-alias-border-l1: rgba(15, 122, 85, 0.1);
+  --dsw-alias-border-l2-darkmode-thin: rgba(15, 122, 85, 0.12);
+  --dsw-alias-border-l2: rgba(15, 122, 85, 0.18);
+  --dsw-alias-border-l3: rgba(15, 122, 85, 0.26);
+  --dsw-alias-brand-primary-invert: #0f7a55;
+  --dsw-alias-brand-primary: #0f7a55;
+  --dsw-alias-brand-text: #0c6446;
+  --dsw-alias-button-contrast-fill: #29463b;
+  --dsw-alias-button-elevated-fill: #fefffe;
+  --dsw-alias-button-ghost-active-border: #8ed4b7;
+  --dsw-alias-button-ghost-active-fill: #dff3e7;
+  --dsw-alias-button-ghost-active-hover: #cfedd9;
+  --dsw-alias-button-primary-fill: #0f7a55;
+  --dsw-alias-button-primary-hover: #0c6446;
+  --dsw-alias-interactive-bg-active: rgba(15, 122, 85, 0.16);
+  --dsw-alias-interactive-bg-hover: rgba(15, 122, 85, 0.08);
+  --dsw-alias-interactive-bg-hover-accent: rgba(15, 122, 85, 0.18);
+  --dsw-alias-label-caption: #87a697;
+  --dsw-alias-label-dimmed: #cfe3d8;
+  --dsw-alias-label-primary: #16302a;
+  --dsw-alias-label-secondary: #47695b;
+  --dsw-alias-label-tertiary: #648577;
+  --dsw-alias-markdown-citation: #e2f3ea;
+  --dsw-alias-markdown-code-block-banner: #ecf8f1;
+  --dsw-alias-markdown-code-block: #f5fbf8;
+  --dsw-alias-markdown-inline-code: #e2f3ea;
+  --dsw-alias-markdown-placeholder: #ddf0e6;
+  --dsw-alias-markdown-tag: #e9f6ef;
+  --dsw-alias-toast-bg: #29463b;
+  --dsw-alias-tooltip-bg: #29463b;
+  --dsw-specific-bubble: #dff3e7;
+  --dsw-specific-input-major: #fbfefc;
+  --dsw-specific-login-input: #f0faf4;
+  --dsw-specific-selector: #e3f3e9;
+  --dsw-specific-sidebar-fill: #e8f5ec;
+  --dsw-specific-sidebar-nav-item-active-accent: #dbf1e4;
+  --dsw-specific-sidebar-nav-item-hover: #eaf6ee;
+
+  background-image: radial-gradient(120% 90% at 50% 0%, #f9fdfa 0%, #f4fbf6 45%, #e9f5ee 100%);
+}
+
+body[data-ds-dark-theme][data-ds-skin='jade'] {
+  --dsw-alias-bg-base: #08120d;
+  --dsw-alias-bg-layer-2: #122018;
+  --dsw-alias-bg-layer-3: #172a20;
+  --dsw-alias-bg-skeleton: rgba(74, 222, 128, 0.08);
+  --dsw-alias-border-l1: rgba(74, 222, 128, 0.1);
+  --dsw-alias-border-l2-darkmode-thin: rgba(74, 222, 128, 0.1);
+  --dsw-alias-border-l2: rgba(74, 222, 128, 0.16);
+  --dsw-alias-border-l3: rgba(74, 222, 128, 0.24);
+  --dsw-alias-brand-primary-invert: #86efac;
+  --dsw-alias-brand-primary: #4ade80;
+  --dsw-alias-brand-text: #86efac;
+  --dsw-alias-button-contrast-fill: #dcfce7;
+  --dsw-alias-button-elevated-fill: #1b3327;
+  --dsw-alias-button-ghost-active-border: #2f6e4c;
+  --dsw-alias-button-ghost-active-fill: #16301f;
+  --dsw-alias-button-ghost-active-hover: #1b3a26;
+  --dsw-alias-button-primary-fill: #12805c;
+  --dsw-alias-button-primary-hover: #17946a;
+  --dsw-alias-interactive-bg-active: rgba(74, 222, 128, 0.16);
+  --dsw-alias-interactive-bg-hover: rgba(74, 222, 128, 0.1);
+  --dsw-alias-interactive-bg-hover-accent: rgba(74, 222, 128, 0.24);
+  --dsw-alias-label-caption: #7da091;
+  --dsw-alias-label-dimmed: #355346;
+  --dsw-alias-label-primary: #e7f7ee;
+  --dsw-alias-label-secondary: #a9d3bd;
+  --dsw-alias-label-tertiary: #7fa793;
+  --dsw-alias-markdown-citation: #172a20;
+  --dsw-alias-markdown-code-block-banner: #14251b;
+  --dsw-alias-markdown-code-block: #0d1a13;
+  --dsw-alias-markdown-inline-code: #172a20;
+  --dsw-alias-markdown-placeholder: #172a20;
+  --dsw-alias-markdown-tag: #172a20;
+  --dsw-alias-toast-bg: #1b3327;
+  --dsw-alias-tooltip-bg: #1b3327;
+  --dsw-specific-bubble: #102a1c;
+  --dsw-specific-input-major: #0d1a13;
+  --dsw-specific-login-input: #0b170f;
+  --dsw-specific-selector: #1b3327;
+  --dsw-specific-sidebar-fill: #0d1a13;
+  --dsw-specific-sidebar-nav-item-active-accent: #1d3b29;
+  --dsw-specific-sidebar-nav-item-hover: #122018;
+
+  background-image: radial-gradient(120% 90% at 50% 0%, #102218 0%, #08120d 55%, #070f0b 100%);
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 附件预览（PrivateDevicePlugin 的只读临时文件） -->
+    <cache-path name="previews" path="previews/" />
+    <!-- 拍照入口：Capacitor 文件选择器把相机照片写到外部私有 Pictures 目录，
+         必须在这里声明对应根目录，否则 FileProvider 无法为该文件生成 content URI，
+         系统相机会退化成普通文件选择器。 -->
+    <external-files-path name="captured_images" path="Pictures/" />
+    <external-files-path name="external_files" path="." />
+    <cache-path name="cache_files" path="." />
+</paths>

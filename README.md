@@ -1,0 +1,70 @@
+# Chat Demo Android
+
+Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/deepseek-ai/chat-demo) 二次开发的 Android AI 聊天客户端。项目由第三方独立开发。你需要在应用内填写自己的 DeepSeek API Key，API 调用产生的费用由你的 DeepSeek 账户承担。
+
+> This is an independent, community-developed project. It is not an official DeepSeek product and is not affiliated with, endorsed by, or sponsored by DeepSeek.
+
+## 功能
+
+- 使用 DeepSeek `deepseek-flash` 模型进行普通对话，可开启深度思考和联网搜索。请求使用 HIGH 内容审查。
+- 发送消息时加入设备本地日期、精确到分钟的时间和时区。Android 上可授权加入城市级位置。
+- 在设备本地管理多个会话、保存历史并导入或导出 ZIP。导入会替换当前设备上的会话和附件。
+- 可主动选择图片或受支持的文档。附件会上传至 DeepSeek，由模型读取受支持的内容。
+- 支持 Markdown、语法高亮、KaTeX 公式和 Mermaid 图表。
+- 支持语音输入和朗读，相关请求使用 DeepSeek API。语音输入需要麦克风权限。
+
+## 技术栈
+
+React、TypeScript、Rspack、Zustand、IndexedDB、Capacitor、Java、Gradle、pnpm。静态检查使用 Oxlint。
+
+## 本地开发
+
+需要 Git、Node.js 22.23.2 或兼容版本、pnpm 11.25.0。将 `OWNER` 替换为 GitHub 仓库所有者。
+
+```sh
+git clone https://github.com/OWNER/chat-demo-android.git
+cd chat-demo-android
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+打开终端显示的本地地址，默认端口 8090。在应用中打开 **设置 → 数据管理 → API Key**，填写从 DeepSeek 开放平台获取的 Key。Android 版使用 Android Keystore 保护本地 Key。浏览器预览仅将 Key 保留在内存中，刷新后需要重新填写。
+
+```sh
+pnpm type
+pnpm lint
+pnpm test
+pnpm build
+```
+
+`pnpm test` 使用合成数据和模拟 API，不会调用真实服务。
+
+## 构建 Android APK
+
+准备 JDK 21、Android SDK Platform 36 和 Android SDK Build-Tools 36.0.0。配置 `JAVA_HOME` 和 `ANDROID_HOME`，或在本机的 `android/local.properties` 中设置 `sdk.dir`。
+
+```sh
+pnpm android:sync
+cd android
+./gradlew assembleDebug
+```
+
+Windows PowerShell 中使用 `.\gradlew.bat assembleDebug`。输出位于 `android/app/build/outputs/apk/debug/app-debug.apk`。这是由本机调试证书签名的 Debug APK。
+
+首次构建请先执行 `pnpm android:sync`。此步骤生成与本机依赖路径对应的 Capacitor Gradle 配置。
+
+## 常见问题
+
+**API Key 被拒绝，或无法更换模型？** 在数据管理中重新保存有效的 DeepSeek API Key，确认账户具有 API 权限和可用余额。当前版本使用固定的 `deepseek-flash` 模型。
+
+**如何计费？** 对话、联网工具、内容审查和语音等调用按 DeepSeek 开放平台的实际用量计费。费率和可用配额以你的账户及官方说明为准。 [DeepSeek 定价](https://api-docs.deepseek.com/quick_start/pricing/)
+
+**联网搜索如何使用？** 在输入区开启搜索。如果 API 不可用，检查设备网络和账户权限。开启搜索后，由模型决定是否调用工具。
+
+**历史和附件由谁保存？** 会话记录保存在本地，发送请求时，相关消息、设备时间、可选城市和主动提供的附件会发给 DeepSeek。导出的 ZIP 可能包含私人会话和原始附件，请妥善保存。公开版使用独立的 Android 应用 ID。若需迁移，使用旧应用导出，再在 Chat Demo 导入。
+
+**如何安装 APK？** 需要 Android 7.0 或更高版本，以及 Android System WebView 119 或更高版本。下载 APK 后核对 Release 页面提供的 SHA-256，再允许 Android 安装该来源的应用。同一应用 ID 的更新必须使用兼容签名。Debug APK 仅供测试。
+
+## 许可证
+
+项目保留上游 MIT 许可证及版权声明。第三方依赖和资源适用各自许可证，见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。

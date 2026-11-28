@@ -1,0 +1,17 @@
+Chat Demo Android
+
+Based on DeepSeek Chat Demo, copyright 2026 DeepSeek, under the MIT License.
+Upstream source and license at the point of derivation:
+https://github.com/deepseek-ai/chat-demo/tree/8ad7b56e196b87d8a3215dc09476d6d146ad3f0e
+
+The derived project adds Android and Capacitor integration, device context
+and local storage, and updates the UI, API transport and packaging.
+See LICENSE for the complete upstream copyright and license notice.
+
+The launcher, splash and favicon use a generic chat bubble created for
+this project. The application UI uses the platform's system fonts. KaTeX
+supplies the math fonts used with its typesetting engine.
+
+Third-party dependencies and bundled resources retain their own licenses.
+See THIRD_PARTY_NOTICES.txt for license and copyright notices. DOMPurify
+is included under the Apache-2.0 option of its dual license.

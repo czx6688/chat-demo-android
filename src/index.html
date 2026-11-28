@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=contain,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>Chat Demo</title>
+    <script>
+      // 在样式表和脚本加载前先按“上次偏好 / 系统深浅色”设定画布背景，
+      // 避免深色模式启动时出现白底闪烁（阴阳屏）。主题服务随后会再次校正。
+      ;(() => {
+        let preference = null
+        try {
+          preference = localStorage.getItem('chat-demo:theme-preference')
+        } catch {
+          preference = null
+        }
+        const systemDark =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches
+        const dark = preference === 'dark' || (preference !== 'light' && systemDark)
+        const background = dark ? '#151517' : '#ffffff'
+        document.documentElement.style.backgroundColor = background
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', background)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

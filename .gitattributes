@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.module.css.d.ts whitespace=-blank-at-eof
+THIRD_PARTY_NOTICES.txt whitespace=-blank-at-eol
