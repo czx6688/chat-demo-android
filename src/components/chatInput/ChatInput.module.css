@@ -98,6 +98,10 @@
   border-color: var(--dsw-alias-state-error-primary);
 }
 
+.remove.editPhoto {
+  inset: auto auto 3px 3px;
+}
+
 .failed {
   position: absolute;
   inset: 0;

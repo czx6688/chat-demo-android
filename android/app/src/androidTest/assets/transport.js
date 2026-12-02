@@ -10,9 +10,15 @@ window.fetch = async function (url, options) {
   const path = new URL(url).pathname
   const json = body => Response.json(body)
   if (path.endsWith('/files')) {
-    window.probe.uploads++
-    window.probe.names.push(options.body.get('file').name)
-    return json({id: 'fixture-file-' + window.probe.uploads})
+    const id = ++window.probe.uploads
+    const file = options.body.get('file')
+    window.probe.names.push(file.name)
+    if (file.type.startsWith('image/')) {
+      const bitmap = await createImageBitmap(file)
+      window.probe.uploadedPhoto = { width: bitmap.width, height: bitmap.height }
+      bitmap.close()
+    }
+    return json({id: 'fixture-file-' + id})
   }
   if (path.endsWith('/asr')) {
     const bytes = await options.body.get('file').arrayBuffer()

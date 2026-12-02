@@ -20,9 +20,11 @@ import {
   getDraft,
   prepareDraftMessage,
   removeDraftAttachment,
+  replaceDraftImage,
   retryDraftAttachment,
   setDraftText,
   useDrafts,
+  type DraftAttachment,
 } from '../../services/chat/drafts.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { IconButton } from '../base/IconButton.js'
@@ -33,6 +35,8 @@ import { DragMask, useFileDrop } from './DragMask.js'
 import { showToast } from '../base/toastState.js'
 import { ACCEPT, useUploads } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
+import { PhotoEditor } from './PhotoEditor.js'
+import { canEditPhoto } from './photoEdits.js'
 import { useVoiceInput } from './useVoiceInput.js'
 import { VoiceButton } from './VoiceButton.js'
 import { Spectrum } from './Spectrum.js'
@@ -65,20 +69,33 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   // 图片压缩期间禁用发送与附件入口；用计数兼容拖拽、粘贴与菜单并发触发
   const [compressing, setCompressing] = useState(false)
   const compressCountRef = useRef(0)
+  const fileRequests = useRef<AbortController>()
+  const [editing, setEditing] = useState<DraftAttachment>()
+  const closeEditor = useCallback(() => setEditing(undefined), [])
+  const editPhoto = useCallback((item: DraftAttachment) => {
+    if (!useChatStore.getState().importingHistory && canEditPhoto(item.file)) {
+      setEditing((current) => current ?? item)
+    }
+  }, [])
 
-  const acceptFiles = async (files: File[]) => {
-    if (files.length === 0 || useChatStore.getState().importingHistory) {
+  const acceptFiles = async (files: File[], editSinglePhoto = false) => {
+    if (files.length === 0 || editing || useChatStore.getState().importingHistory) {
       return
     }
+    const signal = fileRequests.current?.signal
     compressCountRef.current += 1
     setCompressing(true)
     try {
-      const error = await addDraftFiles(sessionId, files, () =>
+      const { added, error } = await addDraftFiles(sessionId, files, () =>
         // 只在某张图片实际回退原图时提示一次，正常压缩不打扰用户
-        showToast({ key: 'imageCompressFallback' })
+        showToast({ key: 'imageCompressFallback' }),
+        signal
       )
       if (error) {
         showToast(error)
+      }
+      if (!signal?.aborted && editSinglePhoto && added.length === 1 && added[0]) {
+        editPhoto(added[0])
       }
     } finally {
       compressCountRef.current -= 1
@@ -124,7 +141,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     const files = Array.from(input.files ?? [])
     // 先复制出 File 列表再清空 value，下次选同一个文件仍会触发 change
     input.value = ''
-    void acceptFiles(files)
+    const canOpenEditor = input === cameraInputRef.current || input === albumInputRef.current
+    void acceptFiles(files, canOpenEditor)
   }
 
   /** 转写结果插入到光标处，并把光标移到插入内容之后 */
@@ -142,26 +160,33 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
 
   // 欢迎页导入后会话 ID 不变，不能依赖卸载取消语音；订阅开始事件也覆盖快速完成的导入。
   const cancelVoice = voice.cancel
-  useEffect(
-    () =>
-      useChatStore.subscribe((state, previous) => {
-        if (state.importingHistory && !previous.importingHistory) {
-          cancelVoice()
-        }
-      }),
-    [cancelVoice]
-  )
+  useEffect(() => {
+    fileRequests.current = new AbortController()
+    const unsubscribe = useChatStore.subscribe((state, previous) => {
+      if (state.importingHistory && !previous.importingHistory) {
+        cancelVoice()
+        closeEditor()
+        fileRequests.current?.abort()
+        fileRequests.current = new AbortController()
+      }
+    })
+    return () => {
+      unsubscribe()
+      fileRequests.current?.abort()
+    }
+  }, [cancelVoice, closeEditor])
 
   // 移动端录音时用频谱替代输入框内容
   const recording = voice.status === 'recording'
 
   // 草稿文件在本地通过校验即可发送，上传交给会话的附件准备阶段；压缩完成前不允许发送。
   const canSend =
-    !importingHistory && !streaming && voice.status === 'idle' && draftReady && !compressing
+    !importingHistory && !streaming && voice.status === 'idle' && draftReady && !compressing && !editing
 
   const send = () => {
     if (
-      compressing ||
+      compressCountRef.current > 0 ||
+      editing ||
       useChatStore.getState().importingHistory ||
       voice.status !== 'idle' ||
       !prepareDraftMessage(getDraft(sessionId), useUploads.getState().tasks)
@@ -189,7 +214,15 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         }
       }}
     >
-      <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
+      <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} onEdit={editPhoto} />
+      {editing && (
+        <PhotoEditor
+          key={editing.id}
+          file={editing.file}
+          onClose={closeEditor}
+          onSave={(file) => replaceDraftImage(sessionId, editing.id, file)}
+        />
+      )}
       {compressing ? (
         <div className={styles.compressStatus} role="status">
           {t('imageCompressing')}

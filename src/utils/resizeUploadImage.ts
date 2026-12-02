@@ -1,5 +1,5 @@
 // 上传图片的长边上限，单位为像素；选图入草稿与补传旧图前都按该上限压缩。
-const MAX_IMAGE_EDGE = 2048
+export const MAX_IMAGE_EDGE = 2048
 // JPEG 与 WebP 的编码质量；其余位图输出 PNG，toBlob 会忽略质量参数。
 const IMAGE_QUALITY = 0.85
 

@@ -65,29 +65,37 @@ const upload = (attachment: DraftAttachment, apiKey: string) => {
 export const addDraftFiles = async (
   sessionId: string | null,
   files: File[],
-  onFallback?: () => void
-): Promise<TranslationMessage | null> => {
+  onFallback?: () => void,
+  signal?: AbortSignal
+): Promise<{ added: DraftAttachment[]; error?: TranslationMessage }> => {
   if (files.length === 0) {
-    return null
+    return { added: [] }
   }
   const error = validateFiles(files, getDraft(sessionId).attachments.length)
   if (error) {
-    return error
+    return { added: [], error }
   }
   const prepared: File[] = []
   let fellBack = false
   for (const file of files) {
     let compressed = file
     try {
-      compressed = await compressDraftImage(file)
+      compressed = await compressDraftImage(file, signal)
     } catch {
       // 压缩函数内部已兜底解码失败，这里只兜未预期的异常，保持原图入草稿
       fellBack = true
+    }
+    if (signal?.aborted) {
+      return { added: [] }
     }
     if (isDraftImageFallback(compressed)) {
       fellBack = true
     }
     prepared.push(compressed)
+  }
+  const limitError = validateFiles(prepared, getDraft(sessionId).attachments.length)
+  if (limitError) {
+    return { added: [], error: limitError }
   }
   const added = prepared.map(
     (file): DraftAttachment => ({
@@ -100,7 +108,30 @@ export const addDraftFiles = async (
   if (fellBack) {
     onFallback?.()
   }
-  return null
+  return { added }
+}
+
+export const replaceDraftImage = (
+  sessionId: string | null,
+  attachmentId: string,
+  file: File
+): TranslationMessage | undefined => {
+  const draft = getDraft(sessionId)
+  const attachment = draft.attachments.find((item) => item.id === attachmentId)
+  if (!attachment?.isImage) {
+    return { key: 'photoEditFailed' }
+  }
+  const error = validateFiles([file], draft.attachments.length - 1)
+  if (error) {
+    return error
+  }
+  const edited = { id: createId(), file, isImage: true }
+  releaseAttachmentResources(attachmentId)
+  updateDraft(sessionId, (current) => ({
+    ...current,
+    attachments: current.attachments.map((item) => (item.id === attachmentId ? edited : item)),
+  }))
+  return undefined
 }
 
 export const retryDraftAttachment = (

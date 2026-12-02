@@ -3,10 +3,11 @@ import { memo } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { useUploads } from '../../services/attachments.js'
 import type { DraftAttachment } from '../../services/chat/drafts.js'
-import { IconCloseFill14, IconRefreshOutline16 } from '../base/icons.js'
+import { IconCloseFill14, IconEditOutline16, IconRefreshOutline16 } from '../base/icons.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { FileCard } from '../files/FileCard.js'
 import { useFileView } from '../files/useFileView.js'
+import { canEditPhoto } from './photoEdits.js'
 import styles from './ChatInput.module.css'
 
 /** 列表只随草稿附件变化更新；每张卡片独立订阅自己的上传状态。 */
@@ -14,10 +15,12 @@ export const DraftAttachments = memo(function DraftAttachments({
   items,
   onRetry,
   onRemove,
+  onEdit,
 }: {
   items: DraftAttachment[]
   onRetry: (id: string) => void
   onRemove: (id: string) => void
+  onEdit: (item: DraftAttachment) => void
 }) {
   if (items.length === 0) {
     return null
@@ -30,6 +33,7 @@ export const DraftAttachments = memo(function DraftAttachments({
           item={item}
           onRetry={() => onRetry(item.id)}
           onRemove={() => onRemove(item.id)}
+          onEdit={() => onEdit(item)}
         />
       ))}
     </div>
@@ -41,10 +45,12 @@ const AttachmentItem = ({
   item,
   onRetry,
   onRemove,
+  onEdit,
 }: {
   item: DraftAttachment
   onRetry: () => void
   onRemove: () => void
+  onEdit: () => void
 }) => {
   const t = useTranslate()
   // 第三个参数把预览地址登记到附件 id 上，删除草稿附件时统一释放
@@ -79,6 +85,12 @@ const AttachmentItem = ({
           {showReason ? <span className={styles.failedReason}>{error}</span> : null}
         </div>
       ) : null}
+      {status === 'done' && canEditPhoto(item.file) && (
+        <button type="button" className={clsx(styles.remove, styles.editPhoto)}
+          aria-label={t('photoEdit')} onClick={onEdit}>
+          <IconEditOutline16 />
+        </button>
+      )}
       <button
         type="button"
         className={clsx(styles.remove, failed && !retry && styles.invalidRemove)}

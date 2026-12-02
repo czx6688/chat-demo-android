@@ -6,6 +6,7 @@ declare const styles: {
   readonly "compressStatus": string;
   readonly "attachment": string;
   readonly "remove": string;
+  readonly "editPhoto": string;
   readonly "uploading": string;
   readonly "spin": string;
   readonly "failed": string;
