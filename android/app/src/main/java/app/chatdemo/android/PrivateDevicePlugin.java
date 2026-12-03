@@ -32,7 +32,10 @@ import javax.crypto.spec.GCMParameterSpec;
 
 @CapacitorPlugin(name = "PrivateDevice")
 public class PrivateDevicePlugin extends Plugin {
-    private static final String ALIAS = "private.deepseek.credential.v1";
+    private static final String ALIAS = "chat-demo.credential.v1";
+    private static final String LEGACY_ALIAS = "private.deepseek.credential.v1";
+    private static final String SEALED_KEY = "sealed-v2";
+    private static final String LEGACY_SEALED_KEY = "sealed";
     private static final String STORE = "AndroidKeyStore";
     private static final int IV_SIZE = 12;
     /** Web 层图片预览浮层是否打开；MainActivity 返回键据此只关闭预览 */
@@ -95,30 +98,36 @@ public class PrivateDevicePlugin extends Plugin {
         return getContext().getSharedPreferences("credential", Context.MODE_PRIVATE);
     }
 
-    private SecretKey key(boolean create) throws Exception {
+    private SecretKey key(String alias, boolean create) throws Exception {
         KeyStore store = KeyStore.getInstance(STORE);
         store.load(null);
-        if (!store.containsAlias(ALIAS) && create) {
+        if (!store.containsAlias(alias) && create) {
             KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE);
-            generator.init(new KeyGenParameterSpec.Builder(ALIAS,
+            generator.init(new KeyGenParameterSpec.Builder(alias,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256).build());
             return generator.generateKey();
         }
-        return (SecretKey) store.getKey(ALIAS, null);
+        return (SecretKey) store.getKey(alias, null);
     }
 
     @PluginMethod
     public void readKey(PluginCall call) {
         try {
             JSObject result = new JSObject();
-            String stored = vault().getString("sealed", null);
+            SharedPreferences preferences = vault();
+            String stored = preferences.getString(SEALED_KEY, null);
+            String alias = ALIAS;
+            if (stored == null) {
+                stored = preferences.getString(LEGACY_SEALED_KEY, null);
+                alias = LEGACY_ALIAS;
+            }
             if (stored != null) {
                 byte[] packed = Base64.decode(stored, Base64.NO_WRAP);
                 Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-                cipher.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, packed, 0, IV_SIZE));
+                cipher.init(Cipher.DECRYPT_MODE, key(alias, false), new GCMParameterSpec(128, packed, 0, IV_SIZE));
                 byte[] plaintext = cipher.doFinal(packed, IV_SIZE, packed.length - IV_SIZE);
                 result.put("value", new String(plaintext, StandardCharsets.UTF_8));
                 Arrays.fill(plaintext, (byte) 0);
@@ -134,18 +143,18 @@ public class PrivateDevicePlugin extends Plugin {
         try {
             String value = call.getString("value");
             if (value == null) throw new IllegalArgumentException();
-            SharedPreferences.Editor editor = vault().edit();
+            SharedPreferences.Editor editor = vault().edit().remove(LEGACY_SEALED_KEY);
             if (value.isEmpty()) {
-                editor.remove("sealed");
+                editor.remove(SEALED_KEY);
             } else {
                 Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-                cipher.init(Cipher.ENCRYPT_MODE, key(true));
+                cipher.init(Cipher.ENCRYPT_MODE, key(ALIAS, true));
                 byte[] iv = cipher.getIV();
                 if (iv.length != IV_SIZE) throw new IllegalStateException();
                 byte[] payload = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
                 byte[] packed = Arrays.copyOf(iv, IV_SIZE + payload.length);
                 System.arraycopy(payload, 0, packed, IV_SIZE, payload.length);
-                editor.putString("sealed", Base64.encodeToString(packed, Base64.NO_WRAP));
+                editor.putString(SEALED_KEY, Base64.encodeToString(packed, Base64.NO_WRAP));
             }
             if (!editor.commit()) throw new IOException();
             call.resolve();
@@ -165,7 +174,7 @@ public class PrivateDevicePlugin extends Plugin {
             String mime = call.getString("mime", "application/octet-stream");
             if (call.getBoolean("preview", false)) {
                 Intent viewer = new Intent(Intent.ACTION_VIEW).setDataAndType(
-                    android.net.Uri.parse("content://local.privatechat.deepseek.fileprovider/preview"), mime);
+                    android.net.Uri.parse("content://" + getContext().getPackageName() + ".fileprovider/preview"), mime);
                 if (viewer.resolveActivity(getContext().getPackageManager()) != null) {
                     File directory = new File(getContext().getCacheDir(), "previews");
                     if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException();

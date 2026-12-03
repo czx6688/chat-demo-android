@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { TranslationMessage } from '../../i18n/index.js'
 import { createId } from '../../utils/id.js'
+import { canEditPhoto } from '../../utils/photoEditor.js'
 import { compressDraftImage, isDraftImageFallback } from '../../utils/resizeUploadImage.js'
 import {
   isImage,
@@ -17,6 +18,7 @@ export type DraftAttachment = {
   id: string
   file: File
   isImage: boolean
+  editSource?: File
 }
 
 type Draft = { text: string; attachments: DraftAttachment[] }
@@ -66,72 +68,69 @@ export const addDraftFiles = async (
   sessionId: string | null,
   files: File[],
   onFallback?: () => void,
-  signal?: AbortSignal
-): Promise<{ added: DraftAttachment[]; error?: TranslationMessage }> => {
+  onAdded?: (items: DraftAttachment[]) => void
+): Promise<TranslationMessage | null> => {
   if (files.length === 0) {
-    return { added: [] }
+    return null
   }
   const error = validateFiles(files, getDraft(sessionId).attachments.length)
   if (error) {
-    return { added: [], error }
+    return error
   }
   const prepared: File[] = []
   let fellBack = false
   for (const file of files) {
     let compressed = file
     try {
-      compressed = await compressDraftImage(file, signal)
+      compressed = await compressDraftImage(file)
     } catch {
       // 压缩函数内部已兜底解码失败，这里只兜未预期的异常，保持原图入草稿
       fellBack = true
-    }
-    if (signal?.aborted) {
-      return { added: [] }
     }
     if (isDraftImageFallback(compressed)) {
       fellBack = true
     }
     prepared.push(compressed)
   }
-  const limitError = validateFiles(prepared, getDraft(sessionId).attachments.length)
-  if (limitError) {
-    return { added: [], error: limitError }
-  }
   const added = prepared.map(
-    (file): DraftAttachment => ({
+    (file, index): DraftAttachment => ({
       id: createId(),
       file,
       isImage: isImage(resolveMimeType(file)),
+      editSource:
+        file !== files[index] && canEditPhoto(resolveMimeType(files[index]))
+          ? files[index]
+          : undefined,
     })
   )
   updateDraft(sessionId, (draft) => ({ ...draft, attachments: [...draft.attachments, ...added] }))
   if (fellBack) {
     onFallback?.()
   }
-  return { added }
+  onAdded?.(added)
+  return null
 }
 
-export const replaceDraftImage = (
+export const replaceDraftPhoto = (
   sessionId: string | null,
-  attachmentId: string,
+  original: DraftAttachment,
   file: File
-): TranslationMessage | undefined => {
-  const draft = getDraft(sessionId)
-  const attachment = draft.attachments.find((item) => item.id === attachmentId)
-  if (!attachment?.isImage) {
-    return { key: 'photoEditFailed' }
+) => {
+  const { attachments } = getDraft(sessionId)
+  if (!attachments.includes(original)) {
+    return { replaced: false } as const
   }
-  const error = validateFiles([file], draft.attachments.length - 1)
+  const error = validateFiles([file], attachments.length - 1)
   if (error) {
-    return error
+    return { replaced: false, error } as const
   }
-  const edited = { id: createId(), file, isImage: true }
-  releaseAttachmentResources(attachmentId)
-  updateDraft(sessionId, (current) => ({
-    ...current,
-    attachments: current.attachments.map((item) => (item.id === attachmentId ? edited : item)),
+  const edited: DraftAttachment = { id: createId(), file, isImage: true }
+  updateDraft(sessionId, (draft) => ({
+    ...draft,
+    attachments: draft.attachments.map((item) => (item === original ? edited : item)),
   }))
-  return undefined
+  releaseAttachmentResources(original.id)
+  return { replaced: true } as const
 }
 
 export const retryDraftAttachment = (

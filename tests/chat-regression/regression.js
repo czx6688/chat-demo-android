@@ -93,7 +93,7 @@ globalThis.regression = (async () => {
       assert.equal(posted.system, globalThis.testSystemPrompt)
       assert.equal(posted.thinking.type, deep ? 'enabled' : 'disabled')
       assert.deepEqual(posted.tools, tools)
-      assert.equal(posted.safety_check.level, 'high')
+      assert.equal(posted.safety_check.level, 'low')
       assert.deepEqual(posted.messages.at(-2), { role: 'latest_reminder', content: mark })
       requests.push(posted)
       return fixture(blocks, stop)

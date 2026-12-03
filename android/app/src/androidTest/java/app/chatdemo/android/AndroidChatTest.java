@@ -9,7 +9,6 @@ import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -71,12 +70,18 @@ public class AndroidChatTest {
     }
 
     private void editorButton(String label) throws Exception {
-        tapElement("[...document.querySelectorAll('dialog[open] button')].find(e=>!e.disabled && e.textContent.trim()==="
-            + JSONObject.quote(label) + ")");
+        String quoted = JSONObject.quote(label);
+        tapElement("[...document.querySelectorAll('dialog[open] button')].find(button=>!button.disabled && "
+            + "(button.getAttribute('aria-label') ?? button.querySelector(':scope > span:last-child:not([aria-hidden])')"
+            + "?.textContent.trim() ?? button.textContent.trim())===" + quoted + ")");
     }
 
     private void dragOnPhoto(double x, double y, double endX, double endY) throws Exception {
-        JSONArray bounds = new JSONArray(js("(()=>{const r=document.querySelector('dialog[open] canvas[aria-label]').getBoundingClientRect();"
+        swipeWithin("dialog[open] canvas[aria-label]", x, y, endX, endY);
+    }
+
+    private void swipeWithin(String selector, double x, double y, double endX, double endY) throws Exception {
+        JSONArray bounds = new JSONArray(js("(()=>{const r=document.querySelector(" + JSONObject.quote(selector) + ").getBoundingClientRect();"
             + "return [r.left*devicePixelRatio,r.top*devicePixelRatio,r.width*devicePixelRatio,r.height*devicePixelRatio]})()"));
         int[] origin = new int[2];
         scenario.onActivity(a -> a.getBridge().getWebView().getLocationOnScreen(origin));
@@ -95,7 +100,7 @@ public class AndroidChatTest {
             + "canvas.toBlob(blob=>{const item=new DataTransfer();item.items.add(new File([blob],"
             + JSONObject.quote(fileName) + ",{type:'image/png'}));const input=document.querySelector("
             + JSONObject.quote(selector) + ");input.files=item.files;input.dispatchEvent(new Event('change',{bubbles:true}));});})()");
-        until("document.querySelector('dialog[open] fieldset:not([disabled])')");
+        until("[...document.images].some(image=>image.alt===" + JSONObject.quote(fileName) + " && image.naturalWidth>0)");
     }
 
     private String tree(AccessibilityNodeInfo node) {
@@ -206,16 +211,23 @@ public class AndroidChatTest {
             scenario = session;
             until("document.querySelector('textarea')");
             assertEquals("\"Chat Demo\"", js("document.title"));
+            assertEquals("Chat Demo", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());
+            assertEquals("false", js("/DeepSeek|鲸鱼/i.test(document.body.innerText)"));
             // Refuse to touch an existing credential. Tests belong on a disposable AVD.
-            if (context.getSharedPreferences("credential", 0).contains("sealed")) {
+            android.content.SharedPreferences credentials = context.getSharedPreferences("credential", 0);
+            if (credentials.contains("sealed") || credentials.contains("sealed-v2")) {
                 assertEquals("true", InstrumentationRegistry.getArguments().getString("reuseFixture"));
                 until("document.querySelector('textarea')");
             } else {
-                assertFalse(context.getSharedPreferences("credential", 0).contains("sealed"));
+                js("(()=>{const open=indexedDB.open('chat-demo');open.onsuccess=()=>{const db=open.result;"
+                    + "const sessions=db.transaction('sessions').objectStore('sessions').count();"
+                    + "sessions.onsuccess=()=>{window.testEmptyHistory=sessions.result===0;db.close()}};"
+                    + "window.Capacitor.Plugins.PrivateDevice.readKey().then(result=>window.testEmptyKey=!result.value)})()");
+                until("window.testEmptyHistory && window.testEmptyKey");
                 js("localStorage.setItem('chat-demo:locale','en-US');localStorage.setItem('chat-demo:api-key'," +
                     JSONObject.quote(token) + ");location.reload()");
                 until("document.querySelector('[aria-label=\"Voice input\"]') && !localStorage.getItem('chat-demo:api-key') && !document.querySelector('input[type=password]')");
-                String sealed = context.getSharedPreferences("credential", 0).getString("sealed", "");
+                String sealed = credentials.getString("sealed-v2", "");
                 assertTrue(!sealed.isEmpty() && !sealed.contains(token));
                 js("window.Capacitor.Plugins.PrivateDevice.readKey().then(r=>window.testKeyMatches=r.value===" + JSONObject.quote(token) + ")");
                 until("window.testKeyMatches");
@@ -232,7 +244,12 @@ public class AndroidChatTest {
             until("!document.querySelector('dialog[open]') && document.querySelector('img[alt=\"fixture-camera.png\"]')?.naturalWidth===24");
             tapElement("document.querySelector('img[alt=\"fixture-camera.png\"]').closest('a').parentElement.querySelector('[aria-label=Delete]')");
             returnPhotoToPicker("input[type=file][accept='image/*'][multiple]", "fixture-album.png");
-            editorButton("Done");
+            tap("Edit photo");
+            editorButton("1:1");
+            until("document.querySelector('dialog[open] [data-handle=move]').style.width==='50%'");
+            editorButton("Save");
+            until("!document.querySelector('dialog[open]') && document.querySelector('img[alt=\"fixture-album.png\"]')?.naturalWidth===12"
+                + " && document.querySelector('img[alt=\"fixture-album.png\"]')?.naturalHeight===12");
             tapElement("document.querySelector('img[alt=\"fixture-album.png\"]').closest('a').parentElement.querySelector('[aria-label=Delete]')");
             tap("Upload files");
             tapElement("[...document.querySelectorAll('button,[role=menuitem]')].find(e=>e.textContent.trim()==='Choose file')");
@@ -247,19 +264,28 @@ public class AndroidChatTest {
             finishChoice();
             until("document.querySelector('img[alt=" + JSONObject.quote(imageName) + "]')?.naturalWidth===96");
             tap("Edit photo");
-            until("document.querySelector('dialog[open] fieldset:not([disabled])')");
-            dragOnPhoto(.125, .125, .875, .875);
-            editorButton("Apply crop");
-            String cropped = js("document.querySelector('dialog[open] canvas[aria-label]').width");
-            int width = Integer.parseInt(cropped);
-            assertTrue("The crop removed image pixels", width < 96 && width > 62);
+            until("document.querySelector('dialog[open] canvas')");
+            String frame = "document.querySelector('dialog[open] [data-handle=move]')";
+            String cropWidth = "parseFloat(" + frame + ".style.width)";
+            String cropHeight = "parseFloat(" + frame + ".style.height)";
+            until(cropWidth + "===100 && " + cropHeight + "===100 && " + frame + ".getBoundingClientRect().width>100");
+            // Start inside the handle, clear of the system back-gesture edge.
+            swipeWithin("dialog[open] [data-handle=se]", .5, .5, -1, -.8);
+            until(cropWidth + "<90 && " + cropHeight + "<90");
+            editorButton("4:3");
+            until(cropWidth + ">88 && " + cropWidth + "<90 && " + cropHeight + "===100");
+            editorButton("Apply");
+            String canvas = "document.querySelector('dialog[open] canvas[aria-label]')";
+            until(canvas + ".width===85 && " + canvas + ".height===64");
             editorButton("Rotate");
             editorButton("Rotate right");
-            until("document.querySelector('dialog[open] canvas[aria-label]').height===" + width);
+            until(canvas + ".width===64 && " + canvas + ".height===85");
             editorButton("Undo");
-            until("document.querySelector('dialog[open] canvas[aria-label]').width===" + width);
-            editorButton("Redo");
-            until("document.querySelector('dialog[open] canvas[aria-label]').height===" + width);
+            until(canvas + ".width===85 && " + canvas + ".height===64");
+            editorButton("Rotate right");
+            until(canvas + ".width===64 && " + canvas + ".height===85");
+            int editedWidth = Integer.parseInt(js(canvas + ".width"));
+            int editedHeight = Integer.parseInt(js(canvas + ".height"));
             for (String tool : new String[]{"Mosaic", "Draw"}) {
                 editorButton(tool);
                 js("window.photoBeforeEdit=document.querySelector('dialog[open] canvas[aria-label]').toDataURL()");
@@ -267,15 +293,18 @@ public class AndroidChatTest {
                 until("document.querySelector('dialog[open] canvas[aria-label]').toDataURL()!==window.photoBeforeEdit");
             }
             editorButton("Text");
-            js("(()=>{const text=document.querySelector('dialog[open] input[aria-label=Text]');"
-                + "Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(text,'Fixture');"
-                + "text.dispatchEvent(new Event('input',{bubbles:true}));"
-                + "window.photoBeforeEdit=document.querySelector('dialog[open] canvas[aria-label]').toDataURL();})()");
+            js("window.photoBeforeEdit=" + canvas + ".toDataURL()");
             editorButton("Add text");
-            until("document.querySelector('dialog[open] canvas[aria-label]').toDataURL()!==window.photoBeforeEdit");
-            editorButton("Done");
+            until("document.querySelector('dialog[open] textarea')");
+            js("(()=>{const text=document.querySelector('dialog[open] textarea');"
+                + "Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(text,'Fixture');"
+                + "text.dispatchEvent(new Event('input',{bubbles:true}));})()");
+            editorButton("Bold");
+            editorButton("Confirm");
+            until("!document.querySelector('dialog[open] textarea') && " + canvas + ".toDataURL()!==window.photoBeforeEdit");
+            editorButton("Save");
             until("!document.querySelector('dialog[open]') && document.querySelector('img[alt="
-                + JSONObject.quote(imageName) + "]')?.naturalHeight===" + width);
+                + JSONObject.quote(imageName) + "]')?.naturalHeight===" + editedHeight);
             assertEquals("0",js("probe.uploads"));
             inst.getUiAutomation().grantRuntimePermission(context.getPackageName(), "android.permission.RECORD_AUDIO");
             tap("Voice input");
@@ -297,8 +326,8 @@ public class AndroidChatTest {
             tap("Send");
             until("document.body.innerText.includes('First chunk') && !document.body.innerText.includes('second chunk')");
             until("document.body.innerText.includes('First chunk second chunk')");
-            assertEquals("true", js("probe.safetyLevel==='high' && probe.minuteContext"));
-            assertEquals("true", js("probe.uploadedPhoto?.height===" + width + " && probe.uploadedPhoto?.width<64"));
+            assertEquals("true", js("probe.safetyLevel==='low' && probe.minuteContext"));
+            assertEquals("true", js("probe.uploadedPhoto?.height===" + editedHeight + " && probe.uploadedPhoto?.width===" + editedWidth));
             assertEquals("true",js("probe.sent && probe.uploads===2 && probe.names.includes(" + JSONObject.quote(name) + ") && probe.names.includes(" + JSONObject.quote(imageName) + ")"));
             until("document.querySelector('pre') && document.documentElement.scrollWidth<=innerWidth+1");
             until("[...document.querySelectorAll('main *')].some(e=>['auto','scroll'].includes(getComputedStyle(e).overflowY) && e.scrollHeight>e.clientHeight+500)");

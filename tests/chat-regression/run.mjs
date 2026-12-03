@@ -34,7 +34,7 @@ try {
   if (!prompt) throw Error('Missing fixed prompt')
   globalThis.testSystemPrompt = runInNewContext(prompt)
   const safety = source.match(/const SAFETY_CHECK\s*=\s*\{ level: '(high|low)' \}/)?.[1]
-  if (safety !== 'high') throw Error('Expected HIGH content safety in the chat request')
+  if (safety !== 'low') throw Error('Expected the API default content safety level')
   globalThis.testSafetyLevel = safety
   await new Promise((resolve, reject) =>
     compiler.run((error, stats) =>

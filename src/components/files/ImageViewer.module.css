@@ -48,13 +48,64 @@
   }
 }
 
-.image {
+.viewport {
+  position: relative;
   flex: 1;
   min-height: 0;
-  width: 100%;
-  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
-  box-sizing: border-box;
-  object-fit: contain;
+  margin-inline: 12px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.viewport[data-zoomed] {
+  cursor: grab;
+}
+
+.viewport[data-zoomed]:active {
+  cursor: grabbing;
+}
+
+.image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  max-height: none;
   user-select: none;
   -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.zoomTools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+}
+
+.zoomTools button {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--dsw-static-neutral-bluish-00);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.zoomTools button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.zoomTools button:focus-visible {
+  outline: 2px solid var(--dsw-static-neutral-bluish-00);
+  outline-offset: 2px;
 }

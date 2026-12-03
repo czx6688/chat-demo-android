@@ -2,8 +2,10 @@
 
 ## 1.1.0
 
-- Edit photos before sending with crop, rotation, mosaic, drawing, text, undo, and redo.
-- Open the editor after taking a photo or choosing a single photo from the library. Images already attached to a draft can also be edited.
+- Open the photo editor automatically after taking a picture or use the edit button on any editable draft photo. Aspect-ratio presets immediately select the largest crop that fits. Drag the corners to resize or drag inside to move the selection. Long photos support a whole-photo view and a position control.
+- Rotate, straighten, flip, and adjust brightness, contrast, and saturation. Add mosaic, drawing, or movable text with font styles and horizontal or vertical alignment. Undo edits from the editor toolbar.
+- Zoom and pan photos in the chat image viewer. Chat requests use the API's default content review level.
+- Export chat backups as `chat-demo-history-*.zip`. Compatible ZIPs from earlier builds still import.
 
 ## 1.0.0
 

@@ -1,5 +1,5 @@
 /**
- * 历史会话导出产物（deepseek_data-*.zip）的类型定义。
+ * 历史会话导出产物（chat-demo-history-*.zip）的类型定义。
  *
  * - 时间均为 UTC RFC 3339、Z 结尾，小数秒精度不固定；
  * - 消息树按 id 排序和引用；

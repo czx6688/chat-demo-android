@@ -98,10 +98,6 @@
   border-color: var(--dsw-alias-state-error-primary);
 }
 
-.remove.editPhoto {
-  inset: auto auto 3px 3px;
-}
-
 .failed {
   position: absolute;
   inset: 0;
@@ -393,4 +389,19 @@
   .right {
     margin-left: auto;
   }
+}
+.editPhoto {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  width: 30px;
+  height: 30px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #202020de;
+  color: white;
+  cursor: pointer;
 }
