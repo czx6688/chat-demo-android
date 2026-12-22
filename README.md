@@ -4,17 +4,20 @@ Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/d
 
 > This is an independent, community-developed project. It is not an official DeepSeek product and is not affiliated with, endorsed by, or sponsored by DeepSeek.
 
+> **1.2.0 隐私提示**　Android 版默认提前上传历史图片。填写 API Key 后，应用在前台联网时，会按最近更新时间从新到旧逐个处理近 7 天的会话，即使你没有打开会话或发送新消息。更早的会话在打开时处理。导入的聊天记录也适用。
+>
+> 这一步只将当前分支中尚需上传、且本机有原件的历史图片发送到 DeepSeek 文件接口，会消耗流量和远端存储空间。提前上传不会发送聊天正文、上传文档或调用聊天模型。切到后台时暂停，回到前台后可继续。设置页没有关闭选项。若不希望图片上传，请勿在配置了 API Key 的应用中导入含敏感图片的备份。
+
 ## 功能概述
 
 - 使用 DeepSeek `deepseek-flash` 模型进行普通对话，可开启深度思考和联网搜索。
 - 发送消息时加入设备本地日期、精确到分钟的时间和时区，避免AI回答出现时间幻觉。Android 上可授权加入城市级位置。
-- 在设备本地管理多个会话、保存历史并导入或导出 ZIP。导入会替换当前设备上的会话和附件。
+- 在设备本地管理多个会话，导入或导出 ZIP 备份。导入时显示进度，校验通过后替换当前设备上的会话和附件。
 - 可主动选择图片或受支持的文档。附件会上传至 DeepSeek，由模型读取受支持的内容。
 - 拍照后自动打开编辑器。从相册或文件选择的图片可通过草稿缩略图逐张编辑。支持固定比例裁剪、长图定位、旋转微调、翻转、亮度、对比度、饱和度、马赛克、涂鸦和可移动文字。静态 JPEG、PNG 和 WebP 均在设备本地编辑。
 - 支持 Markdown、语法高亮、KaTeX 公式和 Mermaid 图表。
 - 支持语音输入和朗读，相关请求使用 DeepSeek API。语音输入需要麦克风权限。
 - 支持自主皮肤更换，目前支持原版，尊贵黑金，樱粉，琥珀，青翠皮肤。
-- 聊天数据导入新增进度条
 
 ## 皮肤预览
 
@@ -68,7 +71,7 @@ Windows PowerShell 中使用 `.\gradlew.bat assembleDebug`。输出位于 `andro
 
 **联网搜索如何使用？** 在输入区开启搜索。如果 API 不可用，检查设备网络和账户权限。开启搜索后，由模型决定是否调用工具。
 
-**历史和附件由谁保存？** 会话记录保存在本地，发送请求时，相关消息、设备时间、可选城市和主动提供的附件会发给 DeepSeek。导出的 `chat-demo-history-*.zip` 可能包含私人会话和原始附件，请妥善保存。公开版使用独立的 Android 应用 ID。若需迁移，使用旧应用导出，再在 Chat Demo 导入。
+**历史和附件由谁保存？** 会话记录保存在本地。Android 版会按上方隐私提示提前上传历史图片，新添加的附件也可能在发送前上传。发送消息时，相关消息、设备时间、可选城市和附件引用会发给 DeepSeek。导出的 `chat-demo-history-*.zip` 可能包含私人会话和图片原件，请妥善保存。公开版使用独立的 Android 应用 ID。若需迁移，使用旧应用导出，再在 Chat Demo 导入。
 
 **如何安装 APK？** 需要 Android 7.0 或更高版本，以及 Android System WebView 119 或更高版本。下载 APK 后核对 Release 页面提供的 SHA-256，再允许 Android 安装该来源的应用。同一应用 ID 的更新必须使用兼容签名。Debug APK 仅供测试。
 

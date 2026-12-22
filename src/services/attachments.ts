@@ -18,7 +18,8 @@ export const MAX_SIZE_MB = 64
 export const MAX_USER_DATA_SIZE_MB = 32
 export const MAX_COUNT = 50
 /** 同时上传的文件数 */
-const MAX_CONCURRENT = 3
+export const MAX_CONCURRENT = 3
+export const MAX_HISTORY_UPLOADS = 6
 
 /** 文件扩展名（小写，不含点）；没有扩展名时为空 */
 export const getFileExt = (name: string) => {
@@ -101,34 +102,45 @@ export const describeUploadQuota = (error: unknown): LinkedMessage | undefined =
   return undefined
 }
 
-type Job = () => Promise<void>
+type Job = { run: () => Promise<void>; history: boolean }
 const queue: Job[] = []
 let running = 0
+let draftsRunning = 0
 
 const next = () => {
-  while (running < MAX_CONCURRENT) {
-    const job = queue.shift()
-    if (!job) {
+  while (running < MAX_HISTORY_UPLOADS) {
+    // 长会话补传时给输入框的新文件优先分配空位。
+    const draft = draftsRunning < MAX_CONCURRENT ? queue.findIndex((job) => !job.history) : -1
+    const index = draft >= 0 ? draft : queue.findIndex((job) => job.history)
+    if (index < 0) {
       return
     }
+    const [job] = queue.splice(index, 1)
     running++
-    void job().finally(() => {
+    if (!job.history) {
+      draftsRunning++
+    }
+    void job.run().finally(() => {
       running--
+      if (!job.history) {
+        draftsRunning--
+      }
       next()
     })
   }
 }
 
-/** 排队上传，最多同时上传 MAX_CONCURRENT 个；排队期间中止的任务不会发出请求 */
+/** 只给历史补传增加并发槽位。排队期间中止的任务不会发出请求。 */
 const enqueueUpload = (
   apiKey: string,
   file: Blob,
   name: string,
   isImage: boolean,
+  history: boolean,
   signal: AbortSignal
 ) =>
   new Promise<string>((resolve, reject) => {
-    queue.push(async () => {
+    const run = async () => {
       if (signal.aborted) {
         reject(signal.reason)
         return
@@ -139,7 +151,8 @@ const enqueueUpload = (
       } catch (error) {
         reject(error)
       }
-    })
+    }
+    queue.push({ history, run })
     next()
   })
 
@@ -164,7 +177,35 @@ const setTask = (id: string, task: UploadTask | null) =>
       : Object.fromEntries(Object.entries(state.tasks).filter(([key]) => key !== id)),
   }))
 
-const pending = new Map<string, { promise: Promise<string>; controller: AbortController }>()
+const pending = new Map<
+  string,
+  {
+    promise: Promise<string>
+    controller: AbortController
+    owner?: AbortSignal
+  }
+>()
+
+/** 前台接管后，离开会话不能再撤销这次发送仍需要的文件。 */
+export const ongoingUpload = (id: string, owner?: AbortSignal) => {
+  const current = pending.get(id)
+  if (current && !owner) {
+    current.owner = undefined
+  }
+  return current?.promise
+}
+
+export const endImagePreparation = (owner: AbortSignal, keep?: Set<string>) => {
+  for (const [id, job] of pending) {
+    if (job.owner === owner) {
+      if (keep?.has(id)) {
+        job.owner = undefined
+      } else {
+        cancelUpload(id)
+      }
+    }
+  }
+}
 
 /** 开始（或复用进行中的）上传，返回服务端 file_id；失败时任务记为 error 并抛出原错误 */
 export const uploadAttachment = (
@@ -172,30 +213,31 @@ export const uploadAttachment = (
   id: string,
   blob: Blob,
   name: string,
-  isImage: boolean
+  isImage: boolean,
+  history = false,
+  owner?: AbortSignal
 ): Promise<string> => {
-  const current = pending.get(id)
+  const current = ongoingUpload(id, owner)
   if (current) {
-    return current.promise
+    return current
   }
   const controller = new AbortController()
   setTask(id, { status: 'uploading' })
-  const promise = enqueueUpload(apiKey, blob, name, isImage, controller.signal)
+  const promise = enqueueUpload(apiKey, blob, name, isImage, history, controller.signal)
     .then((serverId) => {
+      controller.signal.throwIfAborted()
       setTask(id, { status: 'done', serverId })
       return serverId
     })
     .catch((error: unknown) => {
-      if (controller.signal.aborted) {
-        setTask(id, null)
-      } else {
+      if (!controller.signal.aborted) {
         setTask(id, {
           status: 'error',
           error: describeUploadError(error),
           retryable: isRetryableApiError(error),
         })
         const notice = describeUploadQuota(error)
-        if (notice) {
+        if (notice && !pending.get(id)?.owner) {
           for (const listener of noticeListeners) {
             listener(notice)
           }
@@ -203,14 +245,28 @@ export const uploadAttachment = (
       }
       throw error
     })
-    .finally(() => pending.delete(id))
-  pending.set(id, { promise, controller })
+    .finally(() => {
+      if (pending.get(id)?.controller === controller) {
+        pending.delete(id)
+      }
+    })
+  pending.set(id, { promise, controller, owner })
   return promise
 }
 
 export const cancelUpload = (id: string) => {
   pending.get(id)?.controller.abort()
+  pending.delete(id)
   setTask(id, null)
+}
+
+/** 替换历史成功后旧任务不再可用，避免同名附件误用上一次导入的上传结果。 */
+export const resetUploads = () => {
+  for (const { controller } of pending.values()) {
+    controller.abort()
+  }
+  pending.clear()
+  useUploads.setState({ tasks: {} })
 }
 
 /** 附件预览地址登记表：附件 id → 当前预览地址，删除附件或清空草稿时统一释放 */

@@ -212,11 +212,14 @@ const hasFile = (body: CreateMessageRequest) =>
 export async function* streamMessage(
   apiKey: string,
   body: CreateMessageRequest,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onRequest?: () => void
 ): AsyncGenerator<MessageStreamEvent> {
   diagnostics('chat_request')
   let response: Response
   try {
+    const payload = JSON.stringify({ ...body, stream: true })
+    onRequest?.()
     response = await request(ANTHROPIC_BASE_URL + '/messages', {
       method: 'POST',
       headers: {
@@ -224,7 +227,7 @@ export async function* streamMessage(
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
       },
-      body: JSON.stringify({ ...body, stream: true }),
+      body: payload,
       signal,
     })
     if (!response.body || !response.headers.get('Content-Type')?.includes('text/event-stream')) {

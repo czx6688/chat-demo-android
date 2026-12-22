@@ -209,7 +209,7 @@ const isUsableReply = (message: Message): message is AssistantMessage =>
   (message.status === 'done' || message.status === 'stopped') &&
   message.stopReason !== 'refusal' &&
   !message.blocks.some((block) => block.type === 'text' && block.isTemplate) &&
-  getReplyText(message) !== ''
+  message.blocks.some((block) => block.type === 'text' && block.text !== '')
 
 /** 有文件时用内容块数组：先文件后文本，文件按 Files API 的 file_id 引用 */
 const toUserParam = ({ content, files }: UserMessage): Extract<MessageParam, { role: 'user' }> => {
@@ -226,6 +226,10 @@ const toUserParam = ({ content, files }: UserMessage): Extract<MessageParam, { r
 const toAssistantParam = ({
   blocks,
 }: AssistantMessage): { role: 'assistant'; content: AssistantBlockParam[] } => {
+  // 普通纯文字轮次已经是接口格式，不再为每一轮分配工具索引和内容副本。
+  if (blocks.length === 1 && blocks[0].type === 'text' && blocks[0].isTemplate === undefined) {
+    return { role: 'assistant', content: [blocks[0]] }
+  }
   const matched = new Map(
     blocks.flatMap((block) =>
       block.type === 'web_search_tool_result' || block.type === 'web_fetch_tool_result'
@@ -244,7 +248,9 @@ const toAssistantParam = ({
       }
       if (
         block.id.startsWith('history-') &&
-        (result.type !== 'web_fetch_tool_result' || result.kind !== 'read_link' || !result.signature)
+        (result.type !== 'web_fetch_tool_result' ||
+          result.kind !== 'read_link' ||
+          !result.signature)
       ) {
         return []
       }

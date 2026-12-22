@@ -4,6 +4,7 @@ import { useSettings } from '../services/settings.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
 import {
   bindChatPersistence,
+  bindRecentImagePreparation,
   bindNetworkRecovery,
   initChat,
   retrySaveSessions,
@@ -61,6 +62,7 @@ export const App = () => {
   // 文件数、存储空间达到上限时，附件上只显示「上传失败」，原因用 toast 说明
   useEffect(() => onUploadNotice(showToast), [])
   useEffect(bindChatPersistence, [])
+  useEffect(bindRecentImagePreparation, [])
   // 断网中断后保留半截内容，网络恢复时自动续写
   useEffect(bindNetworkRecovery, [])
 

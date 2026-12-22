@@ -17,6 +17,8 @@ import type {
 export type FileAttachment = {
   id: string
   serverId: string | null
+  /** 导入时已确认只有元数据，不必在每次发送前再次查找原件。 */
+  missingOriginal?: true
   /** 当前 serverId 对应的上传图片已确认符合长边限制。旧记录缺少此字段。 */
   imageSizeChecked?: boolean
   name: string

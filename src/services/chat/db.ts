@@ -2,16 +2,21 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
 /** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
-const DB_VERSION = 12
+const DB_VERSION = 13
+const fileStores = ['files', 'filesStaging', 'fileState'] as const
+type FileStore = 'files' | 'filesStaging'
+const inactive = (active: FileStore): FileStore => (active === 'files' ? 'filesStaging' : 'files')
 
 /** 文件原件按附件的本地 id 存储，所有引用同一 id 的消息共用一份；用于缩略图、打开查看，以及没有 serverId 时补传。 */
 export type StoredFile = {
   id: string
   blob: Blob
+  /** 仅与同一条原件记录共同存取，覆盖原件不会沿用旧校验值。 */
+  crc?: number
 }
 
 /** 文件引用留在摘要中，删除会话时通过索引判断原件是否仍被引用。 */
-type StoredSessionSummary = SessionSummary & { fileIds: string[] }
+type StoredSessionSummary = SessionSummary & { fileIds: string[]; pendingImages?: boolean }
 
 interface ChatDB extends DBSchema {
   /** 当前使用的会话，界面读写都在这里 */
@@ -22,28 +27,44 @@ interface ChatDB extends DBSchema {
     /** updatedAt 索引用于侧栏按时间倒序分页读取；fileIds 用于判断附件是否仍被引用。 */
     indexes: { fileIds: string; updatedAt: number }
   }
-  /** 当前使用的文件原件 */
+  /** 两个原件库交替使用。旧版本的原件仍在 files，不迁移、不复制。 */
+  fileState: { key: string; value: FileStore }
   files: { key: string; value: StoredFile }
-  /**
-   * 历史导入的暂存：导入过程中会话与原件只写入这两个存储，`sessions` / `files` 保持不变；
-   * 全部校验通过后在一个事务中替换正式数据并清空暂存，失败时只清空暂存。
-   */
   sessionsStaging: { key: string; value: Session }
   filesStaging: { key: string; value: StoredFile }
 }
 
 let dbPromise: Promise<IDBPDatabase<ChatDB>> | null = null
 
-const storedSummary = (session: Session): StoredSessionSummary => ({
-  ...toSessionSummary(session),
-  fileIds: [
-    ...new Set(
-      session.messages.flatMap((message) =>
-        message.role === 'user' ? message.files.map((file) => file.id) : []
-      )
-    ),
-  ],
-})
+export type ImportMetadata = {
+  sessionSizes: ReadonlyMap<string, number>
+  fileTypes: ReadonlyMap<string, string>
+  pendingSessions: Session[]
+  pendingFiles: StoredFile[]
+}
+
+const storedSummary = (
+  session: Session,
+  importedTypes?: ReadonlyMap<string, string>
+): StoredSessionSummary => {
+  const fileIds = new Set<string>()
+  let pendingImages = false
+  for (const message of session.messages) {
+    if (message.role === 'user') {
+      for (const file of message.files) {
+        fileIds.add(file.id)
+        if (importedTypes) {
+          file.mimeType = importedTypes.get(file.id) ?? ''
+          if (!importedTypes.has(file.id)) {
+            file.missingOriginal = true
+          }
+        }
+        pendingImages ||= file.isImage && !file.serverId && !file.missingOriginal
+      }
+    }
+  }
+  return { ...toSessionSummary(session), fileIds: [...fileIds], pendingImages }
+}
 
 const abortTransaction = (tx: { abort(): void }) => {
   try {
@@ -57,6 +78,9 @@ const abortTransaction = (tx: { abort(): void }) => {
 const getDB = () =>
   (dbPromise ??= openDB<ChatDB>('chat-demo', DB_VERSION, {
     upgrade(db, _oldVersion, _newVersion, tx) {
+      if (!db.objectStoreNames.contains('fileState')) {
+        db.createObjectStore('fileState')
+      }
       // 初始化当前格式需要的存储与索引，不迁移旧消息。
       for (const name of ['sessions', 'files', 'sessionsStaging', 'filesStaging'] as const) {
         if (!db.objectStoreNames.contains(name)) {
@@ -115,6 +139,18 @@ export const loadSessionSummariesPage = async ({
 export const countSessionSummaries = async (): Promise<number> =>
   (await getDB()).count('sessionSummaries')
 
+/** 只查时间范围内的摘要，不受侧栏分页限制。详情由补传队列逐个读取。 */
+export const recentSessionsWithFiles = async (since: number, now: number) => {
+  const records = await (
+    await getDB()
+  ).getAllFromIndex('sessionSummaries', 'updatedAt', IDBKeyRange.bound(since, now))
+  // 旧版没有 pendingImages，首次按是否有附件筛选，已准备好的新记录不再加载正文。
+  return records
+    .reverse()
+    .filter((item) => item.pendingImages ?? item.fileIds?.length)
+    .map(toSessionSummary)
+}
+
 /**
  * 按 updatedAt 倒序逐页产出全部会话摘要，供历史导出使用。
  * 每页单独开事务读取，页与页之间把控制权交还给调用方，避免长时间占用连接或积压大量摘要。
@@ -142,12 +178,18 @@ export const loadSession = async (id: string): Promise<Session | undefined> =>
 
 export const saveSession = async (session: Session, files: StoredFile[] = []): Promise<void> => {
   const summary = storedSummary(session)
-  const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'files'], 'readwrite')
+  const tx = (await getDB()).transaction(
+    ['sessions', 'sessionSummaries', ...fileStores],
+    'readwrite'
+  )
   await Promise.all([
     (async () => {
       try {
-        for (const file of files) {
-          await tx.objectStore('files').put(file)
+        if (files.length) {
+          const active = (await tx.objectStore('fileState').get('active')) ?? 'files'
+          for (const file of files) {
+            await tx.objectStore(active).put(file)
+          }
         }
         await tx.objectStore('sessions').put(session)
         await tx.objectStore('sessionSummaries').put(summary)
@@ -184,17 +226,21 @@ export const renameSession = async (id: string, title: string): Promise<void> =>
 
 /** 删除会话，仅清理已无会话引用的本地原件；远端文件不删。 */
 export const deleteSession = async (sessionId: string): Promise<void> => {
-  const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'files'], 'readwrite')
+  const tx = (await getDB()).transaction(
+    ['sessions', 'sessionSummaries', ...fileStores],
+    'readwrite'
+  )
   await Promise.all([
     (async () => {
       try {
         const summaries = tx.objectStore('sessionSummaries')
         const summary = await summaries.get(sessionId)
+        const active = (await tx.objectStore('fileState').get('active')) ?? 'files'
         await tx.objectStore('sessions').delete(sessionId)
         await summaries.delete(sessionId)
         for (const id of summary?.fileIds ?? []) {
           if ((await summaries.index('fileIds').count(id)) === 0) {
-            await tx.objectStore('files').delete(id)
+            await tx.objectStore(active).delete(id)
           }
         }
       } catch (error) {
@@ -206,22 +252,32 @@ export const deleteSession = async (sessionId: string): Promise<void> => {
   ])
 }
 
-const putFiles = async (store: 'files' | 'filesStaging', files: StoredFile[]) => {
-  const tx = (await getDB()).transaction(store, 'readwrite')
-  await Promise.all([...files.map((file) => tx.store.put(file)), tx.done])
+const putFiles = async (staging: boolean, files: StoredFile[]) => {
+  const tx = (await getDB()).transaction(fileStores, 'readwrite')
+  const active = (await tx.objectStore('fileState').get('active')) ?? 'files'
+  const store = tx.objectStore(staging ? inactive(active) : active)
+  await Promise.all([...files.map((file) => store.put(file)), tx.done])
 }
 
-export const saveFiles = (files: StoredFile[]): Promise<void> => putFiles('files', files)
+export const saveFiles = (files: StoredFile[]): Promise<void> => putFiles(false, files)
 
 export const loadFile = async (id: string): Promise<Blob | undefined> =>
-  (await (await getDB()).get('files', id))?.blob
+  (await loadOriginal(id))?.blob
+
+/** 导出时获取原件及与它一同保存的 CRC。 */
+export const loadOriginal = async (id: string): Promise<StoredFile | undefined> => {
+  const tx = (await getDB()).transaction(fileStores)
+  const active = (await tx.objectStore('fileState').get('active')) ?? 'files'
+  return tx.objectStore(active).get(id)
+}
 
 /** 清空导入暂存：开始导入前清除上次中断（如关闭页面）遗留的数据，导入失败后清除本次写入。 */
 export const clearStaging = async (): Promise<void> => {
-  const tx = (await getDB()).transaction(['sessionsStaging', 'filesStaging'], 'readwrite')
+  const tx = (await getDB()).transaction(['sessionsStaging', ...fileStores], 'readwrite')
+  const active = (await tx.objectStore('fileState').get('active')) ?? 'files'
   await Promise.all([
     tx.objectStore('sessionsStaging').clear(),
-    tx.objectStore('filesStaging').clear(),
+    tx.objectStore(inactive(active)).clear(),
     tx.done,
   ])
 }
@@ -239,75 +295,86 @@ export const addStagingSessions = async (sessions: Session[]): Promise<void> => 
   await Promise.all([...sessions.map((session) => tx.store.add(session)), tx.done])
 }
 
-export const saveStagingFiles = (files: StoredFile[]): Promise<void> =>
-  putFiles('filesStaging', files)
-
-/** 图片位于会话 JSON 之后；全部读完后回填具体 MIME，保留归档给出的 isImage 标识。 */
-export const updateStagingFileTypes = async (types: ReadonlyMap<string, string>): Promise<void> => {
-  const tx = (await getDB()).transaction('sessionsStaging', 'readwrite')
-  await Promise.all([
-    (async () => {
-      for (let cursor = await tx.store.openCursor(); cursor; cursor = await cursor.continue()) {
-        const session = cursor.value
-        let changed = false
-        for (const message of session.messages) {
-          if (message.role !== 'user') {
-            continue
-          }
-          for (const file of message.files) {
-            const type = types.get(file.id) ?? ''
-            if (file.mimeType !== type) {
-              file.mimeType = type
-              changed = true
-            }
-          }
-        }
-        if (changed) {
-          await cursor.update(session)
-        }
-      }
-    })(),
-    tx.done,
-  ])
-}
+export const saveStagingFiles = (files: StoredFile[]): Promise<void> => putFiles(true, files)
 
 /**
- * 导入完成后用暂存替换正式数据：同一事务中替换会话、摘要和原件，并清空暂存。
- * 逐条游标复制，同一时间只读取一条记录；事务失败时整体回滚，正式数据不变。
- * 只返回导入的会话数量：大批量导入时由调用方在替换完成后再分页读取首屏，不把全部摘要留在内存。
+ * 在同一事务内替换正式数据。按归档中的未压缩大小分批读取会话，
+ * 边生成摘要边回填图片 MIME，省去单独遍历和重写暂存库。
  */
-export const commitStaging = async (): Promise<number> => {
-  let count = 0
+export const commitStaging = async (metadata?: ImportMetadata): Promise<number> => {
   const tx = (await getDB()).transaction(
-    ['sessions', 'sessionSummaries', 'files', 'sessionsStaging', 'filesStaging'],
+    ['sessions', 'sessionSummaries', 'sessionsStaging', ...fileStores],
     'readwrite'
   )
-  const move = async (from: 'sessionsStaging' | 'filesStaging', to: 'sessions' | 'files') => {
+  const staged = tx.objectStore('sessionsStaging')
+  const sessions = tx.objectStore('sessions')
+  const summaries = tx.objectStore('sessionSummaries')
+  const fileState = tx.objectStore('fileState')
+  let count = 0
+  const batchSize = 128
+  const writeSessions = async (batch: Session[]) => {
+    const writes: Promise<unknown>[] = []
+    for (const session of batch) {
+      const summary = storedSummary(session, metadata?.fileTypes)
+      writes.push(sessions.put(session), summaries.put(summary))
+    }
+    await Promise.all(writes)
+    count += batch.length
+  }
+
+  const replace = async () => {
     try {
-      const target = tx.objectStore(to)
-      await target.clear()
-      if (to === 'sessions') {
-        await tx.objectStore('sessionSummaries').clear()
+      const active = (await fileState.get('active')) ?? 'files'
+      const target = inactive(active)
+      const files = tx.objectStore(target)
+      await Promise.all([sessions.clear(), summaries.clear()])
+      const keys = await staged.getAllKeys()
+      const byteLimit = 4 * 1024 * 1024
+      let start = 0
+      while (start < keys.length) {
+        // 未知大小和超过批次限制的会话单独处理。
+        let bytes = metadata?.sessionSizes.get(keys[start]) ?? byteLimit
+        let end = start + 1
+        while (end < keys.length && end - start < batchSize) {
+          const next = metadata?.sessionSizes.get(keys[end]) ?? byteLimit
+          if (bytes + next > byteLimit) {
+            break
+          }
+          bytes += next
+          end++
+        }
+        await writeSessions(await staged.getAll(IDBKeyRange.bound(keys[start], keys[end - 1])))
+        start = end
       }
-      for (
-        let cursor = await tx.objectStore(from).openCursor();
-        cursor;
-        cursor = await cursor.continue()
-      ) {
-        await target.put(cursor.value)
-        if (to === 'sessions') {
-          await tx.objectStore('sessionSummaries').put(storedSummary(cursor.value as Session))
-          count += 1
+      if (metadata) {
+        for (let i = 0; i < metadata.pendingSessions.length; i += batchSize) {
+          await writeSessions(metadata.pendingSessions.slice(i, i + batchSize))
+        }
+        for (let i = 0; i < metadata.pendingFiles.length; i += batchSize) {
+          await Promise.all(
+            metadata.pendingFiles.slice(i, i + batchSize).map((file) => files.put(file))
+          )
         }
       }
-      await tx.objectStore(from).clear()
+
+      if (
+        metadata &&
+        (count !== metadata.sessionSizes.size || (await files.count()) !== metadata.fileTypes.size)
+      ) {
+        throw new Error('Incomplete history staging')
+      }
+      // 只切换活动库，避免第二次写入全部图片。清旧库、换会话和切换指针一起提交或回滚。
+      await Promise.all([
+        staged.clear(),
+        tx.objectStore(active).clear(),
+        fileState.put(target, 'active'),
+      ])
     } catch (error) {
-      // 同步抛出的错误不会让事务自动回滚，需显式中止，避免只提交清空和部分移入。
       abortTransaction(tx)
       throw error
     }
   }
-  await Promise.all([move('sessionsStaging', 'sessions'), move('filesStaging', 'files'), tx.done])
+  await Promise.all([replace(), tx.done])
   return count
 }
 

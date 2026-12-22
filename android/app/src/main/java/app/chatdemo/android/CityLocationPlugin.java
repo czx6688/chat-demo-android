@@ -61,12 +61,19 @@ public class CityLocationPlugin extends Plugin {
         LocationManager manager = (LocationManager)getContext().getSystemService(Context.LOCATION_SERVICE);
         CancellationSignal cancel = new CancellationSignal();
         AtomicBoolean finished = new AtomicBoolean();
+        AtomicBoolean replied = new AtomicBoolean();
+        Runnable respond = () -> {
+            if (replied.compareAndSet(false, true)) call.resolve(cached());
+        };
         Runnable finish = () -> {
             if (finished.compareAndSet(false, true)) {
                 cancel.cancel();
-                call.resolve(cached());
+                main.removeCallbacks(respond);
+                respond.run();
             }
         };
+        // 现有缓存仍在有效期时尽快复用。后台刷新保留原来的截止时间。
+        if (saved.has("observed")) main.postDelayed(respond, 150);
         main.postDelayed(finish, 3500);
         try {
             if (!Geocoder.isPresent() || !manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {

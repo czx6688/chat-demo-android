@@ -1,6 +1,8 @@
 import { Inflate } from 'fflate'
+import { isAndroid } from '../../privateDevice.js'
 
-const READ_CHUNK_BYTES = 256 * 1024
+const READ_CHUNK_BYTES = 1024 * 1024
+const READ_AHEAD_BYTES = 4 * 1024 * 1024
 // 控制每轮同步解压的工作量；输出交给调用方保存后才继续读取。
 const INFLATE_CHUNK_BYTES = 8 * 1024
 
@@ -32,6 +34,39 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   return crc >>> 0
 })
 
+// ZIP CRC-32 slicing-by-8，导入与导出复用。
+const nextTable = (table: Uint32Array) =>
+  table.map((value) => (value >>> 8) ^ crcTable[value & 0xff])
+const crc1 = nextTable(crcTable)
+const crc2 = nextTable(crc1)
+const crc3 = nextTable(crc2)
+const crc4 = nextTable(crc3)
+const crc5 = nextTable(crc4)
+const crc6 = nextTable(crc5)
+const crc7 = nextTable(crc6)
+
+export const updateCrc = (crc: number, bytes: Uint8Array) => {
+  const view = viewOf(bytes)
+  let offset = 0
+  for (; offset + 8 <= bytes.length; offset += 8) {
+    const first = crc ^ view.getUint32(offset, true)
+    const word = view.getUint32(offset + 4, true)
+    crc =
+      crc7[first & 0xff] ^
+      crc6[(first >>> 8) & 0xff] ^
+      crc5[(first >>> 16) & 0xff] ^
+      crc4[first >>> 24] ^
+      crc3[word & 0xff] ^
+      crc2[(word >>> 8) & 0xff] ^
+      crc1[(word >>> 16) & 0xff] ^
+      crcTable[word >>> 24]
+  }
+  for (; offset < bytes.length; offset++) {
+    crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[offset]) & 0xff]
+  }
+  return crc
+}
+
 const readBytes = async (file: File, start: number, length: number) => {
   if (start < 0 || length < 0 || start + length > file.size) {
     invalid()
@@ -41,6 +76,42 @@ const readBytes = async (file: File, start: number, length: number) => {
     invalid()
   }
   return bytes
+}
+
+// Android 文件选择器可能把每次 slice 读取转发到外部内容提供器。
+// 复用相邻文件头、正文及描述符所在的窗口，内存占用与归档总长度无关。
+const sequentialReader = (file: File) => {
+  let windowStart = 0
+  let window = new Uint8Array()
+  let next: Promise<Uint8Array<ArrayBuffer>> | undefined
+  return async (start: number, length: number, allowPartial = false) => {
+    if (start < 0 || length < 0 || start + length > file.size) {
+      invalid()
+    }
+    const windowEnd = windowStart + window.length
+    if (
+      start < windowStart ||
+      start >= windowEnd ||
+      (!allowPartial && start + length > windowEnd)
+    ) {
+      window =
+        next && start === windowEnd && length <= READ_AHEAD_BYTES
+          ? await next
+          : await readBytes(
+              file,
+              start,
+              Math.min(file.size - start, Math.max(READ_AHEAD_BYTES, length))
+            )
+      windowStart = start
+      const end = start + window.length
+      next =
+        end < file.size
+          ? readBytes(file, end, Math.min(READ_AHEAD_BYTES, file.size - end))
+          : undefined
+      void next?.catch(() => {})
+    }
+    return window.subarray(start - windowStart, start - windowStart + length)
+  }
 }
 
 /** ZIP64、分卷与加密文件不属于导出格式，一律拒绝。 */
@@ -181,11 +252,40 @@ const readDirectory = async (file: File): Promise<{ entries: Entry[]; offset: nu
   return { entries: entries.sort((a, b) => a.offset - b.offset), offset }
 }
 
-const readEntryOffset = async (file: File, entry: Entry, boundary: number) => {
+type ReadRange = ReturnType<typeof sequentialReader>
+
+// Android 的文档提供器只打开一次。正文可以分块，跨块的 ZIP 头才需要拼接。
+const streamReader = (reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>): ReadRange => {
+  let block = new Uint8Array()
+  let base = 0
+  return async (start, length, allowPartial = false) => {
+    if (start < base) {
+      invalid()
+    }
+    let copied = 0
+    let result: Uint8Array<ArrayBuffer> | undefined
+    while (copied < length) {
+      while (start + copied >= base + block.length) {
+        base += block.length
+        block = (await reader.read()).value ?? invalid()
+      }
+      const bytes = block.subarray(start + copied - base, start + length - base)
+      if (allowPartial || bytes.length === length) {
+        return bytes
+      }
+      result ??= new Uint8Array(length)
+      result.set(bytes, copied)
+      copied += bytes.length
+    }
+    return result ?? new Uint8Array()
+  }
+}
+
+const readEntryOffset = async (read: ReadRange, entry: Entry, boundary: number) => {
   if (entry.offset + 30 > boundary) {
     invalid()
   }
-  const view = viewOf(await readBytes(file, entry.offset, 30))
+  const view = viewOf(await read(entry.offset, 30))
   const nameLength = view.getUint16(26, true)
   const extraLength = view.getUint16(28, true)
   const start = entry.offset + 30 + nameLength + extraLength
@@ -209,16 +309,20 @@ const readEntryOffset = async (file: File, entry: Entry, boundary: number) => {
       invalid()
     }
   }
-  const metadata = await readBytes(file, entry.offset + 30, nameLength + extraLength)
+  const metadata = await read(entry.offset + 30, nameLength + extraLength)
   if (entry.name.some((byte, index) => byte !== metadata[index])) {
     invalid()
   }
   checkExtra(metadata.subarray(nameLength))
+  return start
+}
+
+const checkDescriptor = async (read: ReadRange, entry: Entry, end: number, boundary: number) => {
   if (entry.flags & 8) {
     if (end + 12 > boundary) {
       invalid()
     }
-    const descriptor = viewOf(await readBytes(file, end, Math.min(16, boundary - end)))
+    const descriptor = viewOf(await read(end, Math.min(16, boundary - end)))
     const shift = descriptor.getUint32(0, true) === 0x08074b50 ? 4 : 0
     if (
       shift + 12 > descriptor.byteLength ||
@@ -229,14 +333,24 @@ const readEntryOffset = async (file: File, entry: Entry, boundary: number) => {
       invalid()
     }
   }
-  return start
 }
 
 export type ArchiveEntry = {
   path: string
   size: number
+  crc: number
+  /** 未压缩条目的只读切片，仍须完整消费 stream 验证 CRC。 */
+  original?: (type: string) => Blob
   stream: AsyncIterable<Uint8Array>
 }
+
+const rawDeflateSupported = (() => {
+  try {
+    return !!new DecompressionStream('deflate-raw')
+  } catch {
+    return false
+  }
+})()
 
 /**
  * 按条目在文件中的物理顺序逐条、逐块解压，跳过目录条目。
@@ -248,11 +362,32 @@ export async function* readArchive(
   onBytes?: (readBytes: number, totalBytes: number) => void
 ): AsyncGenerator<ArchiveEntry> {
   const directory = await readDirectory(file)
+  const source =
+    isAndroid && file.size > 32 * 1024 * 1024 && file.stream ? file.stream().getReader() : undefined
+  try {
+    yield* readEntries(
+      file,
+      directory,
+      source ? streamReader(source) : sequentialReader(file),
+      onBytes
+    )
+  } finally {
+    await source?.cancel().catch(() => {})
+  }
+}
+
+async function* readEntries(
+  file: File,
+  directory: Awaited<ReturnType<typeof readDirectory>>,
+  read: ReadRange,
+  onBytes?: (readBytes: number, totalBytes: number) => void
+): AsyncGenerator<ArchiveEntry> {
   let bytesRead = 0
   for (const [index, entry] of directory.entries.entries()) {
     const boundary = directory.entries[index + 1]?.offset ?? directory.offset
-    const start = await readEntryOffset(file, entry, boundary)
+    const start = await readEntryOffset(read, entry, boundary)
     if (entry.path.endsWith('/')) {
+      await checkDescriptor(read, entry, start + entry.compressedSize, boundary)
       continue
     }
     let completed = false
@@ -265,21 +400,58 @@ export async function* readArchive(
         if (written > entry.size) {
           invalid()
         }
-        for (const byte of chunk) {
-          crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 0xff]
-        }
+        crc = updateCrc(crc, chunk)
         if (chunk.length) {
           pending.push(chunk)
         }
       }
-      const inflate = entry.method === 8 ? new Inflate(append) : null
-      for (let offset = 0; offset < entry.compressedSize; offset += READ_CHUNK_BYTES) {
-        const chunk = await readBytes(
-          file,
+      // 大条目使用 WebView 的流式解压，仍逐块检查输出长度和 CRC。
+      const native = entry.method === 8 && entry.compressedSize >= 96 * 1024 && rawDeflateSupported
+      const inflate = entry.method === 8 && !native ? new Inflate(append) : null
+      // 正文允许先消费窗口剩余的字节，跨界时不从文件选择器重复读取。
+      let offset = 0
+      if (native) {
+        const reader = new ReadableStream<Uint8Array<ArrayBuffer>>({
+          async pull(controller) {
+            const bytes = await read(
+              start + offset,
+              Math.min(READ_CHUNK_BYTES, entry.compressedSize - offset),
+              true
+            )
+            offset += bytes.length
+            bytesRead += bytes.length
+            onBytes?.(bytesRead, file.size)
+            controller.enqueue(bytes)
+            if (offset === entry.compressedSize) {
+              controller.close()
+            }
+          },
+        })
+          .pipeThrough(new DecompressionStream('deflate-raw'))
+          .getReader()
+        try {
+          for (;;) {
+            const { value, done } = await reader.read()
+            if (done) {
+              break
+            }
+            append(value)
+            yield* pending.splice(0)
+          }
+        } catch {
+          invalid()
+        } finally {
+          await reader.cancel().catch(() => {})
+        }
+      }
+      while (offset < entry.compressedSize) {
+        const chunk = await read(
           start + offset,
-          Math.min(READ_CHUNK_BYTES, entry.compressedSize - offset)
+          Math.min(READ_CHUNK_BYTES, entry.compressedSize - offset),
+          true
         )
         bytesRead += chunk.length
+        offset += chunk.length
         onBytes?.(Math.min(bytesRead, file.size), file.size)
         if (!inflate) {
           append(chunk)
@@ -288,7 +460,10 @@ export async function* readArchive(
         }
         for (let cursor = 0; cursor < chunk.length; cursor += INFLATE_CHUNK_BYTES) {
           const end = Math.min(cursor + INFLATE_CHUNK_BYTES, chunk.length)
-          inflate.push(chunk.subarray(cursor, end), offset + end === entry.compressedSize)
+          inflate.push(
+            chunk.subarray(cursor, end),
+            offset === entry.compressedSize && end === chunk.length
+          )
           // yield 暂停解压，等待调用方完成异步写入；不缓存整个条目。
           yield* pending.splice(0)
         }
@@ -300,9 +475,15 @@ export async function* readArchive(
       if (written !== entry.size || (crc ^ 0xffffffff) >>> 0 !== entry.crc) {
         invalid()
       }
+      await checkDescriptor(read, entry, start + entry.compressedSize, boundary)
       completed = true
     }
-    yield { path: entry.path, size: entry.size, stream: stream() }
+    // Android 文档选择器的 content:// 切片无法直接持久化为 IndexedDB Blob。
+    const original =
+      !isAndroid && entry.method === 0
+        ? (type: string) => file.slice(start, start + entry.size, type)
+        : undefined
+    yield { path: entry.path, size: entry.size, crc: entry.crc, original, stream: stream() }
     if (!completed) {
       invalid()
     }
@@ -312,10 +493,18 @@ export async function* readArchive(
 /** 读出整个条目：会话 JSON 需要完整解析，图片需要识别类型后整张保存。 */
 export const readEntry = async (entry: ArchiveEntry): Promise<Blob> => {
   const parts: Blob[] = []
+  const batch: Uint8Array<ArrayBuffer>[] = []
+  let bytes = 0
   for await (const chunk of entry.stream) {
-    parts.push(new Blob([chunk as Uint8Array<ArrayBuffer>]))
+    batch.push(chunk as Uint8Array<ArrayBuffer>)
+    bytes += chunk.length
+    if (bytes >= READ_AHEAD_BYTES) {
+      parts.push(new Blob(batch))
+      batch.length = 0
+      bytes = 0
+    }
   }
-  return new Blob(parts)
+  return new Blob([...parts, ...batch])
 }
 
 /** 不需要的条目也要读完，以校验大小与 CRC。 */

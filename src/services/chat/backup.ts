@@ -51,15 +51,17 @@ export const importHistory = (
 ): Promise<number> =>
   enqueueBackup(async () => {
     const { checkArchiveFormat, importArchive } = await import('./history/importArchive.js')
-    await checkArchiveFormat(file)
-    return replaceHistory(
-      () => importArchive(file, onProgress),
-      onProgress
-    )
+    const entries = await checkArchiveFormat(file, onProgress)
+    try {
+      return await replaceHistory(() => importArchive(entries, onProgress), onProgress)
+    } finally {
+      // 暂存初始化失败时也要释放 Android 文件选择器的读取流。
+      await entries.return(undefined)
+    }
   })
 
 /** 确认删除后调用：以空历史原子替换全部本地会话与附件，保留 API Key 和其他设置。 */
 export const clearHistory = (): Promise<void> =>
   enqueueBackup(async () => {
-    await replaceHistory(async () => {})
+    await replaceHistory(async () => undefined)
   })

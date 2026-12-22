@@ -50,7 +50,7 @@ export function localClock(
   }
 }
 
-export async function readDeviceContext() {
+async function lookupContext(ready: Promise<unknown>) {
   const settings = useSettings.getState()
   let location: { country: string; city: string; city_updated_at: string } | undefined
   if (
@@ -59,6 +59,8 @@ export async function readDeviceContext() {
     (await cityLocation.checkPermissions().catch(() => null))?.city === 'granted'
   ) {
     const value = await cityLocation.lookup().catch((): Partial<City> => ({}))
+    // 查询可与附件准备并行，时效、用户偏好和系统授权仍在即将发送时复查。
+    await ready
     const age = Date.now() - Number(value.observed)
     if (
       value.city &&
@@ -76,4 +78,22 @@ export async function readDeviceContext() {
     }
   }
   return { location }
+}
+
+/** 附件准备期间并行查询。可选的城市信息不能长时间挡住消息请求。 */
+export async function readDeviceContext(ready: Promise<unknown>) {
+  if (!isAndroid || !useSettings.getState().autoCity) {
+    return { location: undefined }
+  }
+  const lookup = lookupContext(ready).catch(() => ({ location: undefined }))
+  await ready
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const fallback = new Promise<{ location: undefined }>((resolve) => {
+    timer = setTimeout(() => resolve({ location: undefined }), 400)
+  })
+  try {
+    return await Promise.race([lookup, fallback])
+  } finally {
+    clearTimeout(timer)
+  }
 }

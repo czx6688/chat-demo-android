@@ -1,14 +1,30 @@
 import { create } from 'zustand'
 import { createId } from '../../utils/id.js'
 import { showToast } from '../../components/base/toastState.js'
-import { ApiError, DEFAULT_MAX_TOKENS, logApiError, streamMessage } from '../api/client.js'
-import { protocolErrorSummary } from '../api/diagnostics.js'
-import type { ChatModel, CreateMessageRequest } from '../api/types.js'
-import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
+  API_ORIGIN,
+  ApiError,
+  DEFAULT_MAX_TOKENS,
+  logApiError,
+  streamMessage,
+} from '../api/client.js'
+import { isAndroid } from '../privateDevice.js'
+import { diagnostics, protocolErrorSummary } from '../api/diagnostics.js'
+import type { ChatModel, CreateMessageRequest } from '../api/types.js'
+import {
+  extractFileIds,
+  getFileErrorCode,
+  getUploadErrorInfo,
+  isRetryableApiError,
+} from '../api/errors.js'
+import {
+  MAX_HISTORY_UPLOADS,
   cancelUpload,
   checkImageFileIds,
   describeUploadError,
+  endImagePreparation,
+  ongoingUpload,
+  resetUploads,
   uploadAttachment,
   useUploads,
 } from '../attachments.js'
@@ -54,7 +70,7 @@ const SESSION_CACHE_LIMIT = 5
 const SAFETY_CHECK = { level: 'low' } as const
 /** 服务端判定 file_id 失效后，重新补传并重发的最多次数（不含首次请求） */
 const FILE_RETRY_LIMIT = 2
-/** 退避基数，第 n 次重试等待 2^n 倍；连续失败达到上限就放弃，把原始报错展示出来 */
+/** 首次补传立即开始，连续失效时才按重试次数退避。 */
 const FILE_RETRY_BASE_DELAY = 1000
 /** 侧栏每次读取的会话摘要数量；首屏与「加载更多」共用同一页大小。 */
 const SESSIONS_PAGE_SIZE = 30
@@ -157,6 +173,7 @@ const trimSessionCache = () => {
     .filter(
       (id) =>
         id !== state.activeId &&
+        id !== preparation?.sessionId &&
         !Object.hasOwn(state.streaming, id) &&
         !unsavedSessions.has(id) &&
         !deletingSessions.has(id)
@@ -395,7 +412,7 @@ export const loadMoreSessions = async () => {
 }
 
 /** 同一会话合并并发读取；切换只改变 activeId，旧请求不会把界面切回去。 */
-const ensureSessionLoaded = (id: string): Promise<void> => {
+const ensureSessionLoaded = (id: string, recent = false): Promise<void> => {
   if (getSession(id)) {
     return Promise.resolve()
   }
@@ -413,7 +430,9 @@ const ensureSessionLoaded = (id: string): Promise<void> => {
       if (epoch !== historyEpoch || sessionLoads.get(id) !== load) {
         return
       }
-      const summary = get().sessions.find((session) => session.id === id)
+      // 最近七天可能跨过侧栏首屏。读取当前库里的元数据，不把后台命中的会话插入侧栏。
+      const summary =
+        get().sessions.find((session) => session.id === id) ?? (recent ? stored : undefined)
       if (!summary) {
         return
       }
@@ -423,7 +442,12 @@ const ensureSessionLoaded = (id: string): Promise<void> => {
       const settled = settleInterrupted(normalizeSession(stored))
       // 读取期间可能已在列表重命名，保留最新元数据，不能让旧读取覆盖它。
       const session = sameSummary(settled, summary) ? settled : { ...settled, ...summary }
-      touchSession(id)
+      if (recent && get().activeId !== id) {
+        // 后台会话不挤掉用户刚打开的窗口，空位优先留给更新的对话。
+        sessionAccess.set(id, session.updatedAt - Number.MAX_SAFE_INTEGER)
+      } else {
+        touchSession(id)
+      }
       set((state) => ({ sessionCache: { ...state.sessionCache, [id]: session } }))
       if (session !== stored) {
         persist(id)
@@ -467,12 +491,13 @@ const waitForIdle = (sessionId?: string) =>
  * 期间停止生成并禁止修改会话；失败时清除暂存，保留原有记录。
  */
 export const replaceHistory = async (
-  write: () => Promise<void>,
+  write: () => Promise<db.ImportMetadata | undefined>,
   onProgress?: (progress: number) => void
 ): Promise<number> => {
   if (get().importingHistory) {
     throw new Error('History replacement is already in progress')
   }
+  stopImagePreparation()
   set({ importingHistory: true })
   try {
     for (const controller of Object.values(get().streaming)) {
@@ -487,9 +512,9 @@ export const replaceHistory = async (
     await db.clearStaging()
     let count: number
     try {
-      await write()
+      const metadata = await write()
       onProgress?.(0.96)
-      count = await db.commitStaging()
+      count = await db.commitStaging(metadata)
       onProgress?.(0.99)
     } catch (error) {
       await db.clearStaging().catch(db.reportStorageError('clear unfinished history replacement'))
@@ -506,6 +531,7 @@ export const replaceHistory = async (
     unsavedSessions.clear()
     pendingFiles.clear()
     clearAllDrafts()
+    resetUploads()
     sessionsVersion += 1
     set({
       ready: true,
@@ -535,6 +561,7 @@ export const replaceHistory = async (
 
 export const newChat = () => {
   if (!get().importingHistory) {
+    stopImagePreparation()
     set({ activeId: null })
     trimSessionCache()
   }
@@ -542,9 +569,15 @@ export const newChat = () => {
 
 export const selectSession = (id: string) => {
   if (!get().importingHistory && get().sessions.some((session) => session.id === id)) {
+    if (preparation?.sessionId === id) {
+      preparation.recent = false
+    } else {
+      stopImagePreparation()
+    }
     touchSession(id)
     set({ activeId: id })
-    void ensureSessionLoaded(id)
+    const loaded = ensureSessionLoaded(id)
+    scheduleImagePreparation(id, loaded)
     trimSessionCache()
   }
 }
@@ -583,6 +616,9 @@ export const removeSession = (id: string): Promise<boolean> => {
 const removeSessionData = async (id: string): Promise<boolean> => {
   if (get().importingHistory || deletingSessions.has(id)) {
     return false
+  }
+  if (preparation?.sessionId === id) {
+    stopImagePreparation()
   }
   const epoch = historyEpoch
   deletingSessions.add(id)
@@ -781,8 +817,12 @@ export const selectMessageVersion = (sessionId: string, messageId: string) => {
   if (getStreamController(sessionId)) {
     return
   }
+  if (get().activeId === sessionId) {
+    stopImagePreparation()
+  }
   updateSession(sessionId, (session) => selectVersion(session, messageId))
   persist(sessionId)
+  scheduleImagePreparation(sessionId, Promise.resolve())
 }
 
 /**
@@ -930,6 +970,13 @@ const saveServerIds = (sessionId: string, serverIds: ReadonlyMap<string, string 
   persist(sessionId)
 }
 
+// 旧版导入的附件没有 missingOriginal 标记。只缓存已确认的缺失，随会话对象释放。
+const missingOriginals = new WeakSet<FileAttachment>()
+const needsUpload = (file: FileAttachment) =>
+  !file.serverId && !file.missingOriginal && !missingOriginals.has(file)
+const needsPreparation = (file: FileAttachment) =>
+  file.serverId ? file.isImage && !file.imageSizeChecked : needsUpload(file)
+
 /**
  * 附件的服务端 id：已有直接用；正在上传的等待同一任务；否则读取本地原件补传。
  * 本地也没有原件（导入的文档附件只有元数据）时返回 null，该附件只展示、不进入请求。
@@ -937,22 +984,294 @@ const saveServerIds = (sessionId: string, serverIds: ReadonlyMap<string, string 
 const ensureServerId = async (
   sessionId: string,
   apiKey: string,
-  file: FileAttachment
+  file: FileAttachment,
+  signal: AbortSignal,
+  mode: 'current' | 'history' | 'prepare' = 'current'
 ): Promise<string | null> => {
-  if (file.serverId) {
+  if (!needsUpload(file)) {
     return file.serverId
   }
   const task = useUploads.getState().tasks[file.id]
   if (task?.status === 'done') {
     return task.serverId
   }
+  const owner = mode === 'prepare' ? signal : undefined
+  const running = ongoingUpload(file.id, owner)
+  if (running) {
+    return running
+  }
   const blob =
     pendingFiles.get(sessionId)?.find((entry) => entry.id === file.id)?.blob ??
     (await db.loadFile(file.id))
+  signal.throwIfAborted()
   if (!blob) {
+    missingOriginals.add(file)
     return null
   }
-  return uploadAttachment(apiKey, file.id, blob, file.name, file.isImage)
+  // 提前准备只允许已识别的本地图片，文档和未知格式保留原发送流程。
+  if (owner && (!file.isImage || !blob.type.startsWith('image/'))) {
+    return null
+  }
+  const finished = useUploads.getState().tasks[file.id]
+  if (finished?.status === 'done') {
+    return finished.serverId
+  }
+  return uploadAttachment(apiKey, file.id, blob, file.name, file.isImage, mode !== 'current', owner)
+}
+
+type ImagePreparation = {
+  sessionId: string
+  recent: boolean
+  controller: AbortController
+  uploaded: Map<string, string>
+}
+let preparation: ImagePreparation | undefined
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+const recentQueue = new Map<string, number>()
+let resumeRecent: (() => void) | undefined
+
+const canPrepareImages = () => {
+  const settings = useSettings.getState()
+  return (
+    isAndroid &&
+    API_ORIGIN === 'https://api.deepseek.com' &&
+    settings.prepareHistoryImages &&
+    !!settings.apiKey &&
+    get().ready &&
+    !get().importingHistory &&
+    document.visibilityState !== 'hidden' &&
+    navigator.onLine !== false
+  )
+}
+
+/**
+ * 前台一次只准备一个会话。开始前保留队首，用户切换到其他会话时让出队列，
+ * 抢占结束后从已保存的上传进度接着处理。切换归档或凭证会使旧的异步扫描失效。
+ */
+export const bindRecentImagePreparation = () => {
+  if (!isAndroid || API_ORIGIN !== 'https://api.deepseek.com') {
+    return
+  }
+  let revision = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const enabled = () => canPrepareImages() && useSettings.getState().prepareRecentImages
+  const pump = () => {
+    timer = undefined
+    if (!enabled() || preparation || Object.keys(get().streaming).length) {
+      return
+    }
+    const now = Date.now()
+    for (const [id, updated] of recentQueue) {
+      if (updated < now - WEEK_MS || updated > now || deletingSessions.has(id)) {
+        recentQueue.delete(id)
+        continue
+      }
+      scheduleImagePreparation(id, ensureSessionLoaded(id, true), true)
+      break
+    }
+  }
+  const resume = () => {
+    if (!timer && recentQueue.size) {
+      timer = setTimeout(pump, 15)
+    }
+  }
+  const refresh = () => {
+    const scan = ++revision
+    recentQueue.clear()
+    if (preparation?.recent) {
+      stopImagePreparation()
+    }
+    if (!enabled()) {
+      return
+    }
+    const now = Date.now()
+    void db
+      .recentSessionsWithFiles(now - WEEK_MS, now)
+      .then((summaries) => {
+        if (revision !== scan || !enabled()) {
+          return
+        }
+        for (const { id, updatedAt } of summaries) {
+          recentQueue.set(id, updatedAt)
+        }
+        resume()
+      })
+      .catch(db.reportStorageError('scan recent chats'))
+  }
+  resumeRecent = resume
+  const unsubscribe = useChatStore.subscribe((state, previous) => {
+    if (state.ready !== previous.ready || state.importingHistory !== previous.importingHistory) {
+      refresh()
+    } else if (state.streaming !== previous.streaming && !Object.keys(state.streaming).length) {
+      resume()
+    }
+  })
+  const preferences = useSettings.subscribe((state, previous) => {
+    if (
+      state.apiKey !== previous.apiKey ||
+      state.prepareHistoryImages !== previous.prepareHistoryImages ||
+      state.prepareRecentImages !== previous.prepareRecentImages
+    ) {
+      refresh()
+    }
+  })
+  document.addEventListener('visibilitychange', refresh)
+  window.addEventListener('online', refresh)
+  window.addEventListener('offline', refresh)
+  refresh()
+  return () => {
+    revision++
+    clearTimeout(timer)
+    recentQueue.clear()
+    resumeRecent = undefined
+    unsubscribe()
+    preferences()
+    document.removeEventListener('visibilitychange', refresh)
+    window.removeEventListener('online', refresh)
+    window.removeEventListener('offline', refresh)
+    stopImagePreparation()
+  }
+}
+
+/** 只接管实际请求会用到的图片。编辑或重新生成时，后续轮次不能再继续上传。 */
+const stopImagePreparation = (request?: Request, completed = false) => {
+  const job = preparation
+  if (!job) {
+    return
+  }
+  preparation = undefined
+  job.controller.abort()
+  const keep = request ? new Set<string>() : undefined
+  if (request && keep) {
+    for (const user of [
+      request.question,
+      ...getContextRounds(request.history).map(([user]) => user),
+    ]) {
+      for (const file of user.files) {
+        if (needsUpload(file)) {
+          keep.add(file.id)
+        }
+      }
+    }
+  }
+  endImagePreparation(job.controller.signal, keep)
+  saveServerIds(job.sessionId, job.uploaded)
+  trimSessionCache()
+  if (request || completed) {
+    recentQueue.delete(job.sessionId)
+  }
+  resumeRecent?.()
+}
+
+/** 主动打开和最近七天队列共用同一组有界上传任务。 */
+const scheduleImagePreparation = (sessionId: string, loaded: Promise<void>, recent = false) => {
+  const { apiKey } = useSettings.getState()
+  if (
+    !apiKey ||
+    !canPrepareImages() ||
+    preparation ||
+    (!recent && get().activeId !== sessionId) ||
+    getStreamController(sessionId)
+  ) {
+    return
+  }
+  const job: ImagePreparation = {
+    sessionId,
+    recent,
+    controller: new AbortController(),
+    uploaded: new Map(),
+  }
+  preparation = job
+  const { signal } = job.controller
+  const stop = () => {
+    if (preparation === job) {
+      stopImagePreparation()
+    }
+  }
+  const unsubscribe = useSettings.subscribe((settings) => {
+    if (!settings.prepareHistoryImages || settings.apiKey !== apiKey) {
+      stop()
+    }
+  })
+  signal.addEventListener('abort', unsubscribe, { once: true })
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.visibilityState === 'hidden') {
+        stop()
+      }
+    },
+    { signal }
+  )
+  window.addEventListener('pagehide', stop, { signal })
+  window.addEventListener('offline', stop, { signal })
+  const run = async () => {
+    await loaded
+    const session = getSession(sessionId)
+    if (
+      signal.aborted ||
+      !session ||
+      (!job.recent && get().activeId !== sessionId) ||
+      get().importingHistory ||
+      deletingSessions.has(sessionId) ||
+      getStreamController(sessionId)
+    ) {
+      return
+    }
+    const age = Date.now() - session.updatedAt
+    if (job.recent && (age < 0 || age > WEEK_MS)) {
+      return
+    }
+    const images = new Map<string, FileAttachment>()
+    for (const [user] of getContextRounds(getVisibleMessages(session)).reverse()) {
+      for (const file of user.files) {
+        if (file.isImage && needsUpload(file)) {
+          images.set(file.id, file)
+        }
+      }
+    }
+    const queue = images.values()
+    const worker = async () => {
+      while (!signal.aborted) {
+        const next = queue.next()
+        if (next.done) {
+          return
+        }
+        const file = next.value
+        try {
+          const id = await ensureServerId(sessionId, apiKey, file, signal, 'prepare')
+          if (id && !signal.aborted) {
+            job.uploaded.set(file.id, id)
+          }
+        } catch (error) {
+          // 不自动重试，留给点击发送时处理。配额/认证类失败不应继续整批请求。
+          const code = getUploadErrorInfo(error)?.code
+          if (
+            !signal.aborted &&
+            error instanceof ApiError &&
+            (error.kind === 'network' ||
+              code === 'fileCountLimit' ||
+              code === 'storageLimit' ||
+              [401, 402, 403, 429].includes(error.status ?? 0))
+          ) {
+            recentQueue.clear()
+            stop()
+          }
+          return
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(MAX_HISTORY_UPLOADS, images.size) }, worker))
+  }
+  // 略过快速划过的会话，正在读取的会话也能在切换时立即取消。
+  const finish = () => {
+    if (preparation === job) {
+      stopImagePreparation(undefined, true)
+    }
+  }
+  const timer = setTimeout(() => void run().then(finish, finish), recent ? 0 : 150)
+  signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
 }
 
 /** 用会话里的最新消息替换请求快照：重传前会重置附件的 serverId，快照必须跟着更新 */
@@ -974,14 +1293,20 @@ const refreshRequest = (sessionId: string, request: Request): Request => {
 /**
  * 发送前补齐附件的 serverId。
  * - 本轮提问的附件并行补齐，任一失败则整体失败，已成功的照常写回，重试时复用成功结果；
- * - 历史轮次（仅进入上下文的）中没有 serverId 的附件，多为导入的图片：从最新的消息往前逐张补传，
- *   失败静默跳过，该附件不进入本次请求，下次发送时再试。
+ * - 历史附件优先处理最近的轮次，限制并发读取与补传，合并写回。失败的下次发送时再试。
  */
 const prepareFiles = async (sessionId: string, request: Request, signal: AbortSignal) => {
+  signal.throwIfAborted()
+  // 纯文本或所有附件均已就绪时直接沿用所选分支，不重建消息索引。
+  if (
+    !request.question.files.some(needsPreparation) &&
+    !request.history.some(
+      (message) => message.role === 'user' && message.files.some(needsPreparation)
+    )
+  ) {
+    return request
+  }
   const epoch = historyEpoch
-  // 服务端判定 file_id 失效时会清掉会话里的 serverId，先用最新消息替换请求快照，
-  // 否则快照里仍是旧 id，补传会直接复用它。
-  request = refreshRequest(sessionId, request)
   const apiKey = useSettings.getState().apiKey ?? ''
   const serverIds = new Map<string, string>()
   // 停止生成立即生效；上传本身不取消（输入框与其他消息可能共用同一任务），完成后照常写回 serverId
@@ -989,18 +1314,17 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
     signal.addEventListener('abort', () => reject(signal.reason), { once: true })
   })
   // 旧图片超限时先清除 ID，交给下方已有的附件补传流程。
-  const files = [
-    ...request.question.files,
-    ...getContextRounds(request.history).flatMap(([user]) => user.files),
-  ]
+  let rounds = getContextRounds(request.history)
+  const files = [...request.question.files, ...rounds.flatMap(([user]) => user.files)]
   const checked = await Promise.race([checkImageFileIds(files, signal), aborted])
   if (checked.size > 0) {
     saveServerIds(sessionId, checked)
     request = refreshRequest(sessionId, request)
+    rounds = getContextRounds(request.history)
   }
   const uploads = Promise.allSettled(
     request.question.files.map(async (file) => {
-      const serverId = await ensureServerId(sessionId, apiKey, file)
+      const serverId = await ensureServerId(sessionId, apiKey, file, signal)
       if (serverId && serverId !== file.serverId) {
         serverIds.set(file.id, serverId)
       }
@@ -1018,35 +1342,44 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   }
 
   const pending = new Map<string, FileAttachment>()
-  for (const [user] of getContextRounds(request.history).toReversed()) {
+  for (const [user] of rounds.reverse()) {
     for (const file of user.files) {
-      if (!file.serverId && !serverIds.has(file.id) && !pending.has(file.id)) {
+      if (needsUpload(file) && !serverIds.has(file.id) && !pending.has(file.id)) {
         pending.set(file.id, file)
       }
     }
   }
-  for (const file of pending.values()) {
-    signal.throwIfAborted()
-    try {
-      const serverId = await Promise.race([ensureServerId(sessionId, apiKey, file), aborted])
-      if (serverId) {
-        serverIds.set(file.id, serverId)
-        saveServerIds(sessionId, new Map([[file.id, serverId]]))
+  const uploaded = new Map<string, string>()
+  if (pending.size) {
+    // 共享迭代器，避免同时将全部历史原件读入内存。停止后不再取下一张。
+    const queue = pending.values()
+    const worker = async () => {
+      while (!signal.aborted) {
+        const next = queue.next()
+        if (next.done) {
+          return
+        }
+        const file = next.value
+        try {
+          const serverId = await ensureServerId(sessionId, apiKey, file, signal, 'history')
+          if (serverId) {
+            uploaded.set(file.id, serverId)
+          }
+        } catch {
+          // 单个历史附件失败不影响其他轮次和本轮提问。
+        }
       }
-    } catch {
-      signal.throwIfAborted()
+    }
+    try {
+      const workers = Array.from({ length: Math.min(MAX_HISTORY_UPLOADS, pending.size) }, worker)
+      await Promise.race([Promise.all(workers), aborted])
+    } finally {
+      if (epoch === historyEpoch) {
+        saveServerIds(sessionId, uploaded)
+      }
     }
   }
-
-  // 用补齐后的会话重新取历史与提问，保证请求里都是 serverId
-  const session = getSession(sessionId)
-  const resolve = <T extends Message>(message: T): T =>
-    (session?.messages.find((m) => m.id === message.id) as T | undefined) ?? message
-  return {
-    history: request.history.map(resolve),
-    question: resolve(request.question),
-    prefix: request.prefix,
-  }
+  return serverIds.size || uploaded.size ? refreshRequest(sessionId, request) : request
 }
 
 /** 本次请求实际会用到的服务端 file_id */
@@ -1134,6 +1467,13 @@ const waitForRetry = (attempt: number, signal: AbortSignal) =>
  * 服务端判定 file_id 失效时重新补传后重发，退避重试且次数有上限，超过则按原始报错收尾。
  */
 const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
+  const submitted = performance.now()
+  if (preparation?.sessionId === sessionId) {
+    stopImagePreparation(request)
+    request = refreshRequest(sessionId, request)
+  } else if (preparation?.recent) {
+    stopImagePreparation()
+  }
   const controller = new AbortController()
   if (!getSession(sessionId)?.title) {
     titleRequests.add(controller)
@@ -1150,18 +1490,27 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
 
   try {
     for (let attempt = 0; ; attempt += 1) {
+      const started = attempt ? performance.now() : submitted
+      const elapsed = () => Math.round(performance.now() - started)
+      const timing: Record<string, number> = { attempt }
       /** 附件补齐前出错属于上传失败，请求还没有发出 */
       let preparing = true
       let receivedContent = false
       try {
-        const prepared = await prepareFiles(sessionId, request, controller.signal)
+        // 只有重新补传时才需要取回已清除失效 ID 的消息。
+        const snapshot = attempt === 0 ? request : refreshRequest(sessionId, request)
+        const filesReady = prepareFiles(sessionId, snapshot, controller.signal).then((value) => {
+          timing.files_ms = elapsed()
+          return value
+        })
+        const [prepared, device] = await Promise.all([filesReady, readDeviceContext(filesReady)])
         preparing = false
-        const device = await readDeviceContext()
         controller.signal.throwIfAborted()
         const settings = useSettings.getState()
-        const deviceLocation = settings.autoCity && device.location
-          ? [device.location.city, device.location.country].join(', ')
-          : undefined
+        const deviceLocation =
+          settings.autoCity && device.location
+            ? [device.location.city, device.location.country].join(', ')
+            : undefined
         const now = new Date()
         const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
         const reminder = createLatestReminder(settings, now, deviceLocation, zone)
@@ -1185,10 +1534,25 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             tools: serverTools(initial.search ?? false),
             ...(titleRequests.has(controller) ? { title: { enabled: true } } : {}),
           },
-          controller.signal
+          controller.signal,
+          () => {
+            timing.request_ms = elapsed()
+          }
         )
         const blockIndexes = new Map<number, number>()
         for await (const event of events) {
+          timing.first_event_ms ??= elapsed()
+          if (event.type === 'content_block_start' || event.type === 'content_block_delta') {
+            const block = event.type === 'content_block_start' ? event.content_block : event.delta
+            if ((block.type === 'text' || block.type === 'text_delta') && block.text) {
+              timing.first_text_ms ??= elapsed()
+            } else if (
+              (block.type === 'thinking' || block.type === 'thinking_delta') &&
+              block.thinking
+            ) {
+              timing.first_thinking_ms ??= elapsed()
+            }
+          }
           receivedContent ||= event.type === 'content_block_start'
           if (
             event.type === 'message_delta' &&
@@ -1231,7 +1595,10 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           !receivedContent &&
           reuploadInvalidatedFiles(sessionId, request, error)
         ) {
-          await waitForRetry(attempt, controller.signal)
+          // 已明确失效的 ID 无法靠等待恢复。首次直接补传，反复失败才退避。
+          if (attempt > 0) {
+            await waitForRetry(attempt, controller.signal)
+          }
           if (controller.signal.aborted) {
             reply = settleReply(reply, 'stopped', Date.now())
             break
@@ -1245,7 +1612,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         } else if (error instanceof ApiError) {
           reply = settleReply(reply, 'error', Date.now(), {
             kind: error.kind,
-            message: protocolErrorSummary(error.message) ?? (error.kind === 'protocol' && !error.status ? error.message : ''),
+            message:
+              protocolErrorSummary(error.message) ??
+              (error.kind === 'protocol' && !error.status ? error.message : ''),
             status: error.status,
             localMessage: error.localMessage,
           })
@@ -1256,6 +1625,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           })
         }
         break
+      } finally {
+        // 各阶段均从本次尝试开始计时，只保留毫秒数，不记录请求或回复内容。
+        diagnostics('chat_timing', timing)
       }
     }
   } finally {

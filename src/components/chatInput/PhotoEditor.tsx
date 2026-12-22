@@ -175,7 +175,7 @@ export function PhotoEditor({
   const { width: photoWidth, height: photoHeight } = sizeInPixels
   const shape = Math.max(photoWidth / photoHeight, photoHeight / photoWidth)
   const longCrop = tool === 'crop' && shape >= 4
-  const detailed = longCrop && !showWholePhoto
+  const detailed = longCrop && !showWholePhoto && cropPreset !== fullCrop
   const verticalPhoto = photoHeight > photoWidth
   const fitX = box.width / photoWidth
   const fitY = box.height / photoHeight
@@ -196,6 +196,7 @@ export function PhotoEditor({
       ? { x: 0.06, y: length * 0.08, width: 0.88, height: length * 0.78 }
       : { x: length * 0.08, y: 0.06, width: length * 0.78, height: 0.88 }
   }, [cropSelection, longCrop, fitX, fitY, verticalPhoto])
+  const canApplyCrop = crop.width < 1 || crop.height < 1
 
   const showCrop = useCallback(
     (selection: Crop) => {
@@ -346,9 +347,14 @@ export function PhotoEditor({
   }, [redraw, newLabel, activeText, preview, selectedItem, tool])
 
   const commit = (next: PhotoEdit) => setEdits((history) => [...history, next])
-  const withPending = () => {
-    if (tool === 'crop' && edit && cropSelection) {
-      return cropPhoto(edit, cropSelection)
+  const withPending = (acceptSuggested = false) => {
+    if (
+      tool === 'crop' &&
+      edit &&
+      canApplyCrop &&
+      (cropSelection || (acceptSuggested && longCrop))
+    ) {
+      return cropPhoto(edit, crop)
     }
     return pendingEdit
   }
@@ -361,8 +367,7 @@ export function PhotoEditor({
     lastLabelTap.current = null
   }
   const apply = (acceptSuggested = false) => {
-    const next =
-      acceptSuggested && edit && tool === 'crop' && longCrop ? cropPhoto(edit, crop) : withPending()
+    const next = withPending(acceptSuggested)
     if (next && next !== edit) {
       commit(next)
     }
@@ -669,6 +674,8 @@ export function PhotoEditor({
     }
     setAspect(nextAspect)
     if (!nextAspect) {
+      setCropSelection(fullCrop)
+      setCropPreset(fullCrop)
       return
     }
 
@@ -822,7 +829,7 @@ export function PhotoEditor({
                     type="button"
                     className={styles.apply}
                     onClick={() => apply(true)}
-                    disabled={(!cropSelection && !longCrop) || saving}
+                    disabled={!canApplyCrop || saving}
                   >
                     {t('photoApply')}
                   </button>
@@ -831,7 +838,12 @@ export function PhotoEditor({
                   <button
                     type="button"
                     disabled={saving}
-                    onClick={() => setShowWholePhoto(!showWholePhoto)}
+                    onClick={() => {
+                      if (cropPreset === fullCrop) {
+                        setCropPreset(null)
+                      }
+                      setShowWholePhoto(detailed)
+                    }}
                   >
                     {t(detailed ? 'photoCropOverview' : 'photoCropDetail')}
                   </button>

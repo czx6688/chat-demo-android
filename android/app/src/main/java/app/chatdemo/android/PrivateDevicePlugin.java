@@ -11,6 +11,9 @@ import android.graphics.drawable.ColorDrawable;
 import android.util.Base64;
 import android.webkit.WebView;
 import androidx.activity.result.ActivityResult;
+import androidx.webkit.WebMessageCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -25,6 +28,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.Arrays;
+import java.util.Collections;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -44,6 +48,32 @@ public class PrivateDevicePlugin extends Plugin {
     private boolean choosing;
     private File preview;
     private String previewType;
+
+    /** 只供本机应用主页面向用户刚选定的 ZIP 目标写入，不接受路径或 URI。 */
+    @Override
+    public void load() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+            || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)) return;
+        WebViewCompat.addWebMessageListener(getBridge().getWebView(), "ChatDemoExport",
+            Collections.singleton("https://localhost"), (view, message, origin, mainFrame, reply) -> {
+                if (!mainFrame || message.getType() != WebMessageCompat.TYPE_ARRAY_BUFFER) return;
+                byte[] bytes = message.getArrayBuffer();
+                getBridge().execute(() -> {
+                    boolean ok = writeArchiveBlock(bytes);
+                    view.post(() -> reply.postMessage(ok ? "ok" : "error"));
+                });
+            });
+    }
+
+    private synchronized boolean writeArchiveBlock(byte[] bytes) {
+        if (output == null || preview != null || bytes.length > 1024 * 1024) return false;
+        try {
+            output.write(bytes);
+            return true;
+        } catch (IOException error) {
+            return false;
+        }
+    }
 
     @PluginMethod
     public void setImagePreviewOpen(PluginCall call) {

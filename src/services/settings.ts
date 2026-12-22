@@ -17,6 +17,8 @@ const SKIN_IDS: SkinId[] = ['classic', 'black-gold', 'rose', 'amber', 'jade']
 /** 本机设置：Android 密钥由 Keystore 保护，localStorage 仅保存语言、主题、皮肤、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   autoCity: boolean
+  prepareHistoryImages: boolean
+  prepareRecentImages: boolean
   apiKey: string | null
   locale: Locale
   themePreference: ThemePreference
@@ -105,6 +107,8 @@ const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide'
 
 export const useSettings = create<Settings>(() => ({
   autoCity: read('chat-demo:autoCity') !== 'false',
+  prepareHistoryImages: isAndroid && read('chat-demo:prepareHistoryImages') !== 'false',
+  prepareRecentImages: isAndroid && read('chat-demo:prepareRecentImages') !== 'false',
   apiKey: null,
   locale: initialLocale(),
   location: initialLocation(),
@@ -119,6 +123,16 @@ export const useSettings = create<Settings>(() => ({
 export const setContextPreference = (key: 'autoCity', enabled: boolean) => {
   write('chat-demo:' + key, String(enabled))
   useSettings.setState({ [key]: enabled })
+}
+
+export const setPrepareHistoryImages = (enabled: boolean) => {
+  write('chat-demo:prepareHistoryImages', String(enabled))
+  useSettings.setState({ prepareHistoryImages: enabled })
+}
+
+export const setPrepareRecentImages = (enabled: boolean) => {
+  write('chat-demo:prepareRecentImages', String(enabled))
+  useSettings.setState({ prepareRecentImages: enabled })
 }
 
 export const setLocale = (locale: Locale) => {

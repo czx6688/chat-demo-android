@@ -11,13 +11,20 @@ const PASSTHROUGH_IMAGE_TYPES = new Set(['image/gif', 'image/svg+xml', 'image/he
 
 const isPassthroughImage = (file: File) => PASSTHROUGH_IMAGE_TYPES.has(file.type)
 
-const readUploadImage = async (blob: Blob) => {
+const readUploadImage = async (blob: Blob, dimensionsOnly = false) => {
   const image = new Image()
   const url = URL.createObjectURL(blob)
   try {
-    // 通过临时 URL 解码本地文件，从 naturalWidth 和 naturalHeight 读取图片本身的尺寸。
-    image.src = url
-    await image.decode()
+    // 补传原尺寸图片只需知道长宽，不要求浏览器先把所有像素解码到内存。
+    image.decoding = 'async'
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error('Cannot load image'))
+      image.src = url
+    })
+    if (!dimensionsOnly) {
+      await image.decode()
+    }
     return { image, longestEdge: Math.max(image.naturalWidth, image.naturalHeight) }
   } finally {
     URL.revokeObjectURL(url)
@@ -26,7 +33,7 @@ const readUploadImage = async (blob: Blob) => {
 
 /** 复用旧 file_id 前，用本地原件检查当时上传的图片是否超限。 */
 export const isUploadImageOversized = async (blob: Blob): Promise<boolean> =>
-  (await readUploadImage(blob)).longestEdge > MAX_IMAGE_EDGE
+  (await readUploadImage(blob, true)).longestEdge > MAX_IMAGE_EDGE
 
 /** 按长边上限缩放并重编码：JPEG/WebP 沿用原格式，其余位图输出 PNG。 */
 const encodeUploadImage = async (
@@ -66,6 +73,10 @@ const encodeUploadImage = async (
   }
 }
 
+// 网络请求可以并行，完整解码和画布缩放最多同时两张，限制手机内存峰值。
+let resizing = 0
+const waiting: (() => void)[] = []
+
 /** 图片在尺寸上限内时返回原文件，超限时生成按比例缩小的上传副本。 */
 export const resizeUploadImage = async (file: File, signal?: AbortSignal): Promise<File> => {
   signal?.throwIfAborted()
@@ -73,12 +84,29 @@ export const resizeUploadImage = async (file: File, signal?: AbortSignal): Promi
   if (isPassthroughImage(file)) {
     return file
   }
-  const { image, longestEdge } = await readUploadImage(file)
+  const { image, longestEdge } = await readUploadImage(file, true)
   signal?.throwIfAborted()
   if (longestEdge <= MAX_IMAGE_EDGE) {
     return file
   }
-  return encodeUploadImage(image, file, signal)
+  if (resizing >= 2) {
+    await new Promise<void>((resolve) => waiting.push(resolve))
+  } else {
+    resizing++
+  }
+  try {
+    signal?.throwIfAborted()
+    await image.decode()
+    signal?.throwIfAborted()
+    return await encodeUploadImage(image, file, signal)
+  } finally {
+    const next = waiting.shift()
+    if (next) {
+      next()
+    } else {
+      resizing--
+    }
+  }
 }
 
 /** 压缩失败而回退原图的文件，供界面只提示一次「已使用原图上传」。 */
