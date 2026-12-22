@@ -26,8 +26,7 @@ export const en = {
   unexpectedToolResponse: 'The service returned an unavailable tool call. Try regenerating.',
   replyRequestFailed: 'Reply failed ({status}).',
   appName: 'Chat Demo',
-  aboutApp: 'About Chat Demo',
-  aboutAppDescription: 'Chat Demo is an independent, community-developed app.',
+  appVersion: 'Version',
   deleteSessionModalContentTitle: 'Delete chat?',
   deleteSessionWithFilesDescription:
     'This chat and its uploaded files will be permanently deleted and cannot be recovered. Delete this chat?',

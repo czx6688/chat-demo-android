@@ -1,7 +1,7 @@
 {
   "name": "chat-demo-android",
   "version": "1.2.0",
-  "description": "An independent Android AI chat client powered by the DeepSeek API.",
+  "description": "A third-party Android client based on DeepSeek's open-source Chat Demo.",
   "license": "MIT",
   "private": true,
   "type": "module",
