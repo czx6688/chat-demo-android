@@ -4,9 +4,9 @@ Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/d
 
 > This is an independent, community-developed project. It is not an official DeepSeek product and is not affiliated with, endorsed by, or sponsored by DeepSeek.
 
-> **1.2.0 隐私提示**　Android 版默认提前上传历史图片。填写 API Key 后，应用在前台联网时，会按最近更新时间从新到旧逐个处理近 7 天的会话，即使你没有打开会话或发送新消息。更早的会话在打开时处理。导入的聊天记录也适用。
+> **1.2.0 隐私提示**　为了极大减少导入聊天后旧窗口发送信息的等待时间，Android 版会提前上传历史聊天的图片。填写 API Key 后，应用在前台联网时，会按最近更新时间从新到旧逐个处理近 7 天的会话，即使你没有打开会话或发送新消息。更早的会话在打开时处理。
 >
-> 这一步只将当前分支中尚需上传、且本机有原件的历史图片发送到 DeepSeek 文件接口，会消耗流量和远端存储空间。提前上传不会发送聊天正文、上传文档或调用聊天模型。切到后台时暂停，回到前台后可继续。设置页没有关闭选项。若不希望图片上传，请勿在配置了 API Key 的应用中导入含敏感图片的备份。
+> 这一步只将当前分支中尚需上传、且有原件的聊天历史图片发送到 DeepSeek 文件接口，会消耗流量和远端存储空间。提前上传不会发送聊天正文、上传文档或调用聊天模型，因此不会造成api计费。切到后台时暂停，回到前台后可继续。
 
 ## 功能概述
 
