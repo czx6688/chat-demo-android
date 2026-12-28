@@ -19,6 +19,7 @@ Chat Demo is an Android AI chat client based on [DeepSeek’s official open-sour
 
 > This is an independent, community-developed project. It is not an official DeepSeek product and is not affiliated with, endorsed by, or sponsored by DeepSeek.
 
+> [!IMPORTANT]
 > **Privacy notice for 1.2.0**　To reduce the wait when sending a message in an existing chat after importing your history, the Android app uploads historical images in advance. Once you enter an API key, the app processes conversations updated in the last seven days one at a time, starting with the most recently updated. This happens while the app is online and in the foreground, even if you haven’t opened those conversations or sent a new message. Older conversations are processed when you open them.
 >
 > Only images from the current branch that still need uploading and have originals on the device are sent to the DeepSeek Files API. This uses network data and remote storage. Uploading images in advance sends no chat text or documents and makes no calls to the chat model, so it incurs no API charges. Uploads pause when the app goes into the background and can resume when it returns to the foreground.
@@ -33,6 +34,13 @@ Chat Demo is an Android AI chat client based on [DeepSeek’s official open-sour
 - Display Markdown, syntax-highlighted code, KaTeX formulas and Mermaid diagrams.
 - Use voice input and read-aloud through the DeepSeek API. Voice input requires microphone permission.
 - Switch between five themes — Classic Blue, Black & Gold, Sakura Pink, Amber and Jade Green.
+
+## How does Chat Demo Android compare with DeepSeek’s free web app?
+
+| Feature | DeepSeek’s free web app | Chat Demo Android |
+| --- | --- | --- |
+| Usage and billing | Free, subject to platform usage limits | Billed based on actual API usage |
+| Content moderation | The web app’s moderation system withdraws replies that violate its policies | Uses the API’s default safety level (LOW) with the additional HIGH-level output review disabled |
 
 ## Theme preview
 
