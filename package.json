@@ -1,6 +1,6 @@
 {
   "name": "chat-demo-android",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "A third-party Android client based on DeepSeek's open-source Chat Demo.",
   "license": "MIT",
   "private": true,

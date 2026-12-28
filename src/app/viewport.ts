@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { replyTextSelector } from './replySelection.js'
 
 /** 窄于 768px 按移动端布局 */
 const query = window.matchMedia('not all and (min-width: 768px)')
@@ -12,6 +13,10 @@ export const useIsMobile = () => useSyncExternalStore(subscribe, () => query.mat
 
 const preventPageScroll = (event: TouchEvent) => {
   if (event.touches.length !== 1) {
+    return
+  }
+  // 短回复没有滚动条，也要让 WebView 接收长按后的选区拖动。
+  if (event.target instanceof Element && event.target.closest(replyTextSelector)) {
     return
   }
   for (

@@ -3,6 +3,14 @@
   color: var(--dsw-alias-label-primary);
 }
 
+[data-android-replies] .ds-markdown {
+  user-select: text;
+}
+
+[data-android-replies] .md-code-block-banner {
+  user-select: none;
+}
+
 .ds-markdown strong {
   font-weight: 600;
 }

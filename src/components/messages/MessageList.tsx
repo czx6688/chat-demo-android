@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
+import { bindReplySelection } from '../../app/replySelection.js'
+import { isAndroid } from '../../services/privateDevice.js'
 import { useTranslate } from '../../i18n/index.js'
 import {
   buildMessageVersions,
@@ -143,6 +145,7 @@ export const MessageList = ({
   }, [session.id, lastMessageId, scrollToBottom])
 
   useEffect(closeSearchPanel, [session.id, lastMessageId])
+  useEffect(() => (isAndroid ? bindReplySelection() : undefined), [])
 
   const selectVersion = useCallback(
     (messageId: string, anchorTop: number) => {
@@ -188,7 +191,11 @@ export const MessageList = ({
     <ScrollToBottomContext.Provider value={scrollToBottom}>
       <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
         <div ref={isMobile ? scrollRef : undefined} className={styles.scroll}>
-          <div ref={contentRef} className={styles.column}>
+          <div
+            ref={contentRef}
+            className={styles.column}
+            data-android-replies={isAndroid || undefined}
+          >
             {startIndex > 0 ? (
               <div className={styles.loadEarlier}>
                 <Button variant="outlined" size="s" onClick={loadEarlier}>
