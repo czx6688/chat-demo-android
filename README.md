@@ -17,8 +17,6 @@
 
 Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/deepseek-ai/chat-demo) 二次开发的 Android AI 聊天客户端。项目由第三方独立开发。你需要在应用内填写自己的 DeepSeek API Key，API 调用产生的费用由你的 DeepSeek 账户承担。
 
-> This is an independent, community-developed project. It is not an official DeepSeek product and is not affiliated with, endorsed by, or sponsored by DeepSeek.
-
 > **1.2.0 隐私提示**　为了极大减少导入聊天后旧窗口发送信息的等待时间，Android 版会提前上传历史聊天的图片。填写 API Key 后，应用在前台联网时，会按最近更新时间从新到旧逐个处理近 7 天的会话，即使你没有打开会话或发送新消息。更早的会话在打开时处理。
 >
 > 这一步只将当前分支中尚需上传、且有原件的聊天历史图片发送到 DeepSeek 文件接口，会消耗流量和远端存储空间。提前上传不会发送聊天正文、上传文档或调用聊天模型，因此不会造成api计费。切到后台时暂停，回到前台后可继续。
