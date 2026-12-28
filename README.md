@@ -6,7 +6,7 @@
 
 基于 [DeepSeek 官方开源 Chat Demo](https://github.com/deepseek-ai/chat-demo) 二次开发的第三方 Android 客户端。
 
-[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-237A53)](#安装与使用)
+[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-237A53)](#常见问题)
 [![Release](https://img.shields.io/github/v/release/czx6688/chat-demo-android?label=release&color=2563eb)](https://github.com/czx6688/chat-demo-android/releases/latest)
 [![Source checks](https://github.com/czx6688/chat-demo-android/actions/workflows/ci.yml/badge.svg)](https://github.com/czx6688/chat-demo-android/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-475569)](LICENSE)
@@ -15,53 +15,28 @@
 
 </div>
 
-![五种皮肤从左到右依次为经典蓝、尊贵黑金、樱粉、琥珀、青翠](docs/images/skin-preview.png)
+Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/deepseek-ai/chat-demo) 二次开发的 Android AI 聊天客户端。项目由第三方独立开发。你需要在应用内填写自己的 DeepSeek API Key，API 调用产生的费用由你的 DeepSeek 账户承担。
 
-## 安装与使用
+> This is an independent, community-developed project. It is not an official DeepSeek product and is not affiliated with, endorsed by, or sponsored by DeepSeek.
 
-1. 准备 Android 7.0 或以上设备，Android System WebView 需为 119 或以上版本。
-2. 从[发布页](https://github.com/czx6688/chat-demo-android/releases/latest)下载 APK，核对附件旁的 SHA-256 后安装。已安装本仓库 1.2.0 的用户可直接升级，建议先导出备份。
-3. 打开 **设置 → 数据管理 → API Key**，填写自己的 DeepSeek API Key。调用费用由你的账户承担，详见 [DeepSeek 定价](https://api-docs.deepseek.com/quick_start/pricing/)。
-
-> [!IMPORTANT]
-> **导入前请留意历史图片自动上传。** 配置 API Key 后，应用在前台联网时会从新到旧逐个处理近 7 天更新过的会话，包括刚导入的记录。即使没有打开会话或发消息，当前分支中有本地原件且需要补传的图片也会上传到 DeepSeek 文件接口。更早的会话在打开时处理。
+> **1.2.0 隐私提示**　为了极大减少导入聊天后旧窗口发送信息的等待时间，Android 版会提前上传历史聊天的图片。填写 API Key 后，应用在前台联网时，会按最近更新时间从新到旧逐个处理近 7 天的会话，即使你没有打开会话或发送新消息。更早的会话在打开时处理。
 >
-> 这一步使用流量和远端存储，不发送聊天正文或文档，也不调用聊天模型。切到后台会暂停。当前没有关闭开关，请在导入前确认图片可以上传。
+> 这一步只将当前分支中尚需上传、且有原件的聊天历史图片发送到 DeepSeek 文件接口，会消耗流量和远端存储空间。提前上传不会发送聊天正文、上传文档或调用聊天模型，因此不会造成api计费。切到后台时暂停，回到前台后可继续。
 
-## 功能与 Android 改进
+## 功能概述
 
-| 功能 | 使用方式 |
-| --- | --- |
-| 对话与搜索 | 使用 `deepseek-flash`，可开启深度思考、联网搜索、语音输入和朗读。 |
-| 选择与复制 | 1.3.0 支持跨段选取回复文字，限制选区不越过当前正文或思考块。整条复制保留 Markdown，也可单独复制代码。 |
-| 历史迁移 | 用 ZIP 迁移多轮聊天与图片。批量写入数据，校验后切换图片存储，减少重复读写。 |
-| 图文长对话 | 优先处理正在查看的会话，发送时复用已完成和进行中的图片上传。 |
-| 阅读与外观 | 支持 Markdown、代码高亮、KaTeX 公式、Mermaid 图表、五种皮肤和深浅色模式。 |
+- 使用 DeepSeek `deepseek-flash` 模型进行普通对话，可开启深度思考和联网搜索。
+- 发送消息时加入设备本地日期、精确到分钟的时间和时区，避免AI回答出现时间幻觉。Android 上可授权加入城市级位置。
+- 在设备本地管理多个会话，导入或导出 ZIP 备份。导入时显示进度，校验通过后替换当前设备上的会话和附件。
+- 可主动选择图片或受支持的文档。附件会上传至 DeepSeek，由模型读取受支持的内容。
+- 拍照后自动打开编辑器。从相册或文件选择的图片可通过草稿缩略图逐张编辑。支持固定比例裁剪、长图定位、旋转微调、翻转、亮度、对比度、饱和度、马赛克、涂鸦和可移动文字。静态 JPEG、PNG 和 WebP 均在设备本地编辑。
+- 支持 Markdown、语法高亮、KaTeX 公式和 Mermaid 图表。
+- 支持语音输入和朗读，相关请求使用 DeepSeek API。语音输入需要麦克风权限。
+- 支持自主皮肤更换，目前支持原版，尊贵黑金，樱粉，琥珀，青翠皮肤。
 
-<details>
-<summary>查看图片编辑器与操作说明</summary>
+## 皮肤预览
 
-拍照后自动打开编辑器。从相册或文件选择器添加的图片，点草稿缩略图即可逐张编辑。支持固定比例裁剪、长图定位、旋转、翻转、亮度、对比度、饱和度、马赛克、涂鸦和移动文字。静态 JPEG、PNG、WebP 在本机编辑。
-
-<img src="docs/images/photo-editor-1.1.0.png" width="280" alt="图片编辑器">
-
-</details>
-
-## 大文件导入实测
-
-在同一台电脑上，用 Chrome 模拟 Android 运行环境，对比 [官方 v0.1.4](https://github.com/deepseek-ai/chat-demo/releases/tag/v0.1.4) 和本项目 1.2.0。每份合成备份含 1,024 个会话、24,576 条消息和 1,024 张图片。下表为每组 3 次离线测试的中位数。
-
-| ZIP | 官方导入 | 本项目导入 | 官方生成 ZIP | 本项目生成 ZIP |
-| --- | ---: | ---: | ---: | ---: |
-| 562 MB · Store | 14.30 s | **7.29 s** | 6.59 s | **0.76 s** |
-| 544 MB · Deflate | 22.49 s | **4.11 s** | 5.47 s | **0.72 s** |
-
-每次导入后均重新打开数据库，核对会话数、消息数和图片可读性。导出计时仅含 ZIP 生成，未计入保存到磁盘的时间。1.3.0 沿用相同的导入导出代码。实际手机耗时会因设备和备份内容而异。
-
-## 数据与权限
-
-- 聊天记录保存在本机。发送消息时，相关消息、附件引用、设备日期、时间和时区会发给 DeepSeek。城市级位置需要授权。语音输入需要麦克风权限，语音输入和朗读会调用 DeepSeek API。
-- 添加图片或受支持的文档时，附件可能在发送前上传。导入 ZIP 会显示进度，校验通过后会替换本机现有会话与附件。请先导出备份。
+![五种皮肤预览（经典蓝、尊贵黑金、樱粉、琥珀、青翠）](docs/images/skin-preview.png)
 
 ## 技术栈
 
@@ -113,10 +88,8 @@ Windows PowerShell 中使用 `.\gradlew.bat assembleDebug`。输出位于 `andro
 
 **历史和附件由谁保存？** 会话记录保存在本地。Android 版会按上方隐私提示提前上传历史图片，新添加的附件也可能在发送前上传。发送消息时，相关消息、设备时间、可选城市和附件引用会发给 DeepSeek。导出的 `chat-demo-history-*.zip` 可能包含私人会话和图片原件，请妥善保存。公开版使用独立的 Android 应用 ID。若需迁移，使用旧应用导出，再在 Chat Demo 导入。
 
-**为什么无法覆盖安装？** 同一应用 ID 的更新需要兼容的签名。自行构建的 APK 可能使用不同证书。卸载前请先导出备份并确认可用。
+**如何安装 APK？** 需要 Android 7.0 或更高版本，以及 Android System WebView 119 或更高版本。下载 APK 后核对 Release 页面提供的 SHA-256，再允许 Android 安装该来源的应用。同一应用 ID 的更新必须使用兼容签名。Debug APK 仅供测试。
 
 ## 许可证
 
 项目保留上游 MIT 许可证及版权声明。第三方依赖和资源适用各自许可证，见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
-
-感谢 [DeepSeek Chat Demo](https://github.com/deepseek-ai/chat-demo) 的开源贡献。本项目由第三方维护，与 DeepSeek 无官方隶属关系。另见 [第三方许可](THIRD_PARTY_NOTICES.txt) 和 [安全问题反馈](SECURITY.md)。
