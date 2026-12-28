@@ -41,6 +41,9 @@ Chat Demo is an Android AI chat client based on [DeepSeek’s official open-sour
 | --- | --- | --- |
 | Usage and billing | Free, subject to platform usage limits | Billed based on actual API usage |
 | Content moderation | The web app’s moderation system withdraws replies that violate its policies | Uses the API’s default safety level (LOW) with the additional HIGH-level output review disabled |
+| Appearance | DeepSeek’s standard interface | Five custom themes, each with light and dark modes |
+| Image editing | DeepSeek’s built-in attachment tools | Built-in tools for cropping, rotation, pixelation, drawing and text editing |
+| Time awareness | Provided by DeepSeek’s service | Automatically includes the device’s local date, time and time zone |
 
 ## Theme preview
 
