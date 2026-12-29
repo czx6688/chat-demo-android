@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="88" viewBox="0 0 800 88">
+  <!-- Chat Demo Android · MIT · Theme colors from src/app/skin.css -->
+  <defs>
+    <linearGradient id="thread">
+      <stop stop-color="#ff8ab3" stop-opacity="0"/>
+      <stop offset=".22" stop-color="#ef759f"/>
+      <stop offset=".4" stop-color="#d4af37"/>
+      <stop offset=".5" stop-color="#5686fe"/>
+      <stop offset=".6" stop-color="#29b98d"/>
+      <stop offset=".78" stop-color="#f0b429"/>
+      <stop offset="1" stop-color="#f0b429" stop-opacity="0"/>
+    </linearGradient>
+    <path id="wave" d="M0 50C85 50 113 19 181 32S261 75 328 56S412 10 472 32S548 71 619 56S723 28 800 38"/>
+  </defs>
+  <g fill="none" stroke="url(#thread)" stroke-width="1.6">
+    <use href="#wave" opacity=".75"/>
+    <use href="#wave" y="7" opacity=".36"/>
+    <use href="#wave" y="14" opacity=".16"/>
+    <path d="M0 38C76 38 110 71 181 56S258 14 328 32S415 77 472 56S554 17 619 32S718 58 800 50" opacity=".52"/>
+    <path d="M0 64C99 64 112 19 200 46S315 9 400 44S506 19 600 43S716 28 800 28" stroke-dasharray="2 6" opacity=".68"/>
+  </g>
+  <circle cx="105" cy="59" r="3" fill="#ff8ab3"/>
+  <circle cx="259" cy="25" r="3" fill="#d4af37"/>
+  <circle cx="541" cy="63" r="3" fill="#29b98d"/>
+  <circle cx="695" cy="25" r="3" fill="#f0b429"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5">
+    <g transform="translate(181 32) rotate(-7)" stroke="#c2255c">
+      <rect x="-24" y="-24" width="48" height="48" rx="14" fill="#fff0f5" stroke="#f7b6cc" stroke-width="1.5"/>
+      <rect x="-12" y="-11" width="24" height="22" rx="4"/>
+      <circle cx="-5" cy="-4" r="2" fill="#c2255c" stroke="none"/>
+      <path d="m-11 7 5-5 4 4 7-8 7 7"/>
+    </g>
+    <g transform="translate(328 56) rotate(6)">
+      <rect x="-24" y="-24" width="48" height="48" rx="14" fill="#f8edcf" stroke="#dbc071" stroke-width="1.5"/>
+      <path d="M-12-3v6m6-11V8M0-13v26M6-7V7m6-11v8" stroke="#66532a" stroke-width="3"/>
+    </g>
+    <g transform="translate(472 32) rotate(-6)" stroke="#0f7a55">
+      <rect x="-24" y="-24" width="48" height="48" rx="14" fill="#def9ee" stroke="#89d9bd" stroke-width="1.5"/>
+      <circle r="12"/>
+      <ellipse rx="5" ry="12"/>
+      <path d="M-12 0h24"/>
+    </g>
+    <g transform="translate(619 56) rotate(7)">
+      <rect x="-24" y="-24" width="48" height="48" rx="14" fill="#fff1e1" stroke="#ffbb7d" stroke-width="1.5"/>
+      <path d="m-8-6-6 6 6 6m16-12 6 6-6 6M3-11l-6 22" stroke="#bb580b"/>
+    </g>
+  </g>
+</svg>

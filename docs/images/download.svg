@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+  <!-- Chat Demo Android · MIT -->
+  <rect width="20" height="20" rx="6" fill="#3964fe"/>
+  <path d="M10 4v8m-3.5-3.5L10 12l3.5-3.5M5 15h10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
