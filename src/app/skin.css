@@ -165,14 +165,6 @@ body[data-ds-dark-theme][data-ds-skin='black-gold'] [class*='newChat-'] {
   color: #e8c96a;
 }
 
-/* 选中的皮肤胶囊：深黑底 + 金边 */
-body[data-ds-skin='black-gold'] [class*='skinOptionSelected'] {
-  background: linear-gradient(145deg, #3a3020 0%, #14110b 100%);
-  border-color: rgba(212, 175, 55, 0.7);
-  color: #e8c96a;
-  box-shadow: 0 2px 10px rgba(20, 17, 11, 0.2);
-}
-
 /* 设置页/弹窗里的按钮与选择器同样使用黑金材质，保证全局一致 */
 body[data-ds-skin='black-gold'] [data-ds-button='primary'],
 body[data-ds-skin='black-gold'] [data-ds-button='outlined'] {
@@ -522,4 +514,217 @@ body[data-ds-dark-theme][data-ds-skin='jade'] {
   --dsw-specific-sidebar-nav-item-hover: #122018;
 
   background-image: radial-gradient(120% 90% at 50% 0%, #102218 0%, #08120d 55%, #070f0b 100%);
+}
+
+/* 插画皮肤共用色阶关系。缩略图仅使用自己的画布和插画色，不覆盖设置页文字。 */
+body:is([data-ds-skin='orbit'], [data-ds-skin='tide'], [data-ds-skin='sunset'], [data-ds-skin='ink']) {
+  --dsw-alias-bg-skeleton: rgb(var(--skin-rgb) / 8%);
+  --dsw-alias-border-l1: rgb(var(--skin-rgb) / 12%);
+  --dsw-alias-border-l2-darkmode-thin: rgb(var(--skin-rgb) / 17%);
+  --dsw-alias-border-l2: rgb(var(--skin-rgb) / 23%);
+  --dsw-alias-border-l3: rgb(var(--skin-rgb) / 34%);
+  --dsw-alias-brand-primary-invert: var(--dsw-alias-brand-text);
+  --dsw-alias-button-contrast-fill: var(--dsw-alias-label-primary);
+  --dsw-alias-button-elevated-fill: var(--dsw-alias-bg-layer-3);
+  --dsw-alias-button-ghost-active-border: rgb(var(--skin-rgb) / 42%);
+  --dsw-alias-button-ghost-active-fill: var(--dsw-specific-bubble);
+  --dsw-alias-interactive-bg-active: rgb(var(--skin-rgb) / 14%);
+  --dsw-alias-interactive-bg-hover: rgb(var(--skin-rgb) / 8%);
+  --dsw-alias-interactive-bg-hover-accent: rgb(var(--skin-rgb) / 19%);
+  --dsw-alias-label-caption: var(--dsw-alias-label-tertiary);
+  --dsw-alias-label-dimmed: var(--dsw-alias-button-ghost-active-hover);
+  --dsw-alias-markdown-citation: var(--dsw-specific-bubble);
+  --dsw-alias-markdown-code-block-banner: var(--dsw-specific-bubble);
+  --dsw-alias-markdown-code-block: var(--dsw-alias-bg-layer-2);
+  --dsw-alias-markdown-inline-code: var(--dsw-specific-bubble);
+  --dsw-alias-markdown-placeholder: var(--dsw-specific-sidebar-fill);
+  --dsw-alias-markdown-tag: var(--dsw-specific-sidebar-fill);
+  --dsw-alias-tooltip-bg: var(--dsw-alias-toast-bg);
+  --dsw-specific-input-major: var(--dsw-alias-bg-layer-2);
+  --dsw-specific-login-input: var(--dsw-alias-bg-base);
+  --dsw-specific-selector: var(--dsw-specific-bubble);
+  --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-alias-button-ghost-active-hover);
+  --dsw-specific-sidebar-nav-item-hover: var(--dsw-alias-interactive-bg-hover);
+  --skin-art-width: min(280px, 70vw);
+  --skin-art-max-height: 22vh;
+  --skin-sky:
+    radial-gradient(ellipse 38% 34% at 44% 34%, var(--skin-glow), transparent),
+    radial-gradient(ellipse 32% 30% at 62% 39%, var(--skin-haze), transparent);
+}
+
+/* ---------- 星轨 ---------- */
+body[data-ds-skin='orbit'],
+[data-preview='orbit'] {
+  --skin-rgb: 109 75 188;
+  --dsw-alias-bg-base: #f6f4ff;
+  --dsw-alias-bg-layer-2: #fdfbff;
+  --dsw-alias-bg-layer-3: #ffffff;
+  --dsw-specific-sidebar-fill: #eae6fc;
+  --dsw-specific-bubble: #e3dcff;
+  --dsw-alias-button-ghost-active-hover: #d9cffc;
+  --dsw-alias-brand-primary: #6d4bbc;
+  --dsw-alias-brand-text: #5431a0;
+  --dsw-alias-button-primary-fill: #6842c1;
+  --dsw-alias-button-primary-hover: #5532a8;
+  --dsw-alias-label-primary: #271f42;
+  --dsw-alias-label-secondary: #514866;
+  --dsw-alias-label-tertiary: #655b78;
+  --dsw-alias-toast-bg: #392e55;
+  --skin-glow: #c6abfb52;
+  --skin-haze: #f9b3dc36;
+}
+
+body[data-ds-dark-theme][data-ds-skin='orbit'],
+[data-ds-dark-theme] [data-preview='orbit'] {
+  --skin-rgb: 199 176 255;
+  --dsw-alias-bg-base: #141126;
+  --dsw-alias-bg-layer-2: #211c37;
+  --dsw-alias-bg-layer-3: #30284a;
+  --dsw-specific-sidebar-fill: #1b1630;
+  --dsw-specific-bubble: #352953;
+  --dsw-alias-button-ghost-active-hover: #433368;
+  --dsw-alias-brand-primary: #c7b0ff;
+  --dsw-alias-brand-text: #dacaff;
+  --dsw-alias-button-primary-fill: #7952c9;
+  --dsw-alias-button-primary-hover: #7047bc;
+  --dsw-alias-label-primary: #f4efff;
+  --dsw-alias-label-secondary: #c9c1df;
+  --dsw-alias-label-tertiary: #b4aacf;
+  --dsw-alias-toast-bg: #372c54;
+  --skin-glow: #7f52d445;
+  --skin-haze: #d466bc22;
+}
+
+/* ---------- 潮汐 ---------- */
+body[data-ds-skin='tide'],
+[data-preview='tide'] {
+  --skin-rgb: 0 109 131;
+  --dsw-alias-bg-base: #eefafb;
+  --dsw-alias-bg-layer-2: #f9fefe;
+  --dsw-alias-bg-layer-3: #ffffff;
+  --dsw-specific-sidebar-fill: #ddf2f5;
+  --dsw-specific-bubble: #d0eff3;
+  --dsw-alias-button-ghost-active-hover: #bde6ec;
+  --dsw-alias-brand-primary: #006d83;
+  --dsw-alias-brand-text: #005667;
+  --dsw-alias-button-primary-fill: #006e87;
+  --dsw-alias-button-primary-hover: #00576c;
+  --dsw-alias-label-primary: #102f3a;
+  --dsw-alias-label-secondary: #365860;
+  --dsw-alias-label-tertiary: #4b676f;
+  --dsw-alias-toast-bg: #173e4c;
+  --skin-glow: #55d0dc52;
+  --skin-haze: #97dafa36;
+}
+
+body[data-ds-dark-theme][data-ds-skin='tide'],
+[data-ds-dark-theme] [data-preview='tide'] {
+  --skin-rgb: 108 221 231;
+  --dsw-alias-bg-base: #071c26;
+  --dsw-alias-bg-layer-2: #102d38;
+  --dsw-alias-bg-layer-3: #1a3b46;
+  --dsw-specific-sidebar-fill: #0c2530;
+  --dsw-specific-bubble: #123f4d;
+  --dsw-alias-button-ghost-active-hover: #194c5b;
+  --dsw-alias-brand-primary: #6cdde7;
+  --dsw-alias-brand-text: #a3f2f2;
+  --dsw-alias-button-primary-fill: #00748a;
+  --dsw-alias-button-primary-hover: #00677e;
+  --dsw-alias-label-primary: #e6fafc;
+  --dsw-alias-label-secondary: #b4d6db;
+  --dsw-alias-label-tertiary: #96bac1;
+  --dsw-alias-toast-bg: #163943;
+  --skin-glow: #008da345;
+  --skin-haze: #1585c822;
+}
+
+/* ---------- 落日 ---------- */
+body[data-ds-skin='sunset'],
+[data-preview='sunset'] {
+  --skin-rgb: 179 65 41;
+  --dsw-alias-bg-base: #fff6ef;
+  --dsw-alias-bg-layer-2: #fffbf7;
+  --dsw-alias-bg-layer-3: #ffffff;
+  --dsw-specific-sidebar-fill: #fbe9df;
+  --dsw-specific-bubble: #ffded0;
+  --dsw-alias-button-ghost-active-hover: #fcd0bf;
+  --dsw-alias-brand-primary: #b34129;
+  --dsw-alias-brand-text: #922f1d;
+  --dsw-alias-button-primary-fill: #b64329;
+  --dsw-alias-button-primary-hover: #9b341f;
+  --dsw-alias-label-primary: #43231f;
+  --dsw-alias-label-secondary: #71483e;
+  --dsw-alias-label-tertiary: #79584f;
+  --dsw-alias-toast-bg: #552e2b;
+  --skin-glow: #ffb44b52;
+  --skin-haze: #fc8c7236;
+}
+
+body[data-ds-dark-theme][data-ds-skin='sunset'],
+[data-ds-dark-theme] [data-preview='sunset'] {
+  --skin-rgb: 255 165 138;
+  --dsw-alias-bg-base: #211315;
+  --dsw-alias-bg-layer-2: #342021;
+  --dsw-alias-bg-layer-3: #422b2a;
+  --dsw-specific-sidebar-fill: #2b1a1c;
+  --dsw-specific-bubble: #522b26;
+  --dsw-alias-button-ghost-active-hover: #61342c;
+  --dsw-alias-brand-primary: #ffa58a;
+  --dsw-alias-brand-text: #ffc2a8;
+  --dsw-alias-button-primary-fill: #bb4a2f;
+  --dsw-alias-button-primary-hover: #a93e27;
+  --dsw-alias-label-primary: #fff2e9;
+  --dsw-alias-label-secondary: #e9c5b7;
+  --dsw-alias-label-tertiary: #d0a89d;
+  --dsw-alias-toast-bg: #4a2e2b;
+  --skin-glow: #e97b3d45;
+  --skin-haze: #e6535122;
+}
+
+/* ---------- 水墨 ---------- */
+body[data-ds-skin='ink'],
+[data-preview='ink'] {
+  --skin-rgb: 53 78 81;
+  --dsw-alias-bg-base: #f4f5f2;
+  --dsw-alias-bg-layer-2: #fafbf8;
+  --dsw-alias-bg-layer-3: #ffffff;
+  --dsw-specific-sidebar-fill: #e7ebe7;
+  --dsw-specific-bubble: #dde4e2;
+  --dsw-alias-button-ghost-active-hover: #cfdad6;
+  --dsw-alias-brand-primary: #354e51;
+  --dsw-alias-brand-text: #243e41;
+  --dsw-alias-button-primary-fill: #334b4e;
+  --dsw-alias-button-primary-hover: #203b40;
+  --dsw-alias-label-primary: #1d2d2d;
+  --dsw-alias-label-secondary: #415555;
+  --dsw-alias-label-tertiary: #566766;
+  --dsw-alias-toast-bg: #273b3d;
+  --skin-glow: #a3b7b052;
+  --skin-haze: #cdc0a636;
+}
+
+body[data-ds-dark-theme][data-ds-skin='ink'],
+[data-ds-dark-theme] [data-preview='ink'] {
+  --skin-rgb: 181 206 204;
+  --dsw-alias-bg-base: #101617;
+  --dsw-alias-bg-layer-2: #1c2425;
+  --dsw-alias-bg-layer-3: #293335;
+  --dsw-specific-sidebar-fill: #161e20;
+  --dsw-specific-bubble: #2f3e41;
+  --dsw-alias-button-ghost-active-hover: #3c4b4e;
+  --dsw-alias-brand-primary: #b5cecc;
+  --dsw-alias-brand-text: #d6e6e2;
+  --dsw-alias-button-primary-fill: #506967;
+  --dsw-alias-button-primary-hover: #415c5c;
+  --dsw-alias-label-primary: #eff5f2;
+  --dsw-alias-label-secondary: #c5d1d0;
+  --dsw-alias-label-tertiary: #acbcbb;
+  --dsw-alias-toast-bg: #314144;
+  --skin-glow: #759a9845;
+  --skin-haze: #b8a38422;
+}
+
+/* 深色画布上保留松枝、山石和小舟的暗部细节。 */
+body[data-ds-dark-theme] img[data-skin-art='ink'] {
+  filter: brightness(1.16) contrast(0.9);
 }

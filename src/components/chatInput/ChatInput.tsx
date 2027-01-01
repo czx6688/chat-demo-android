@@ -216,6 +216,15 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   return (
     <div
       className={clsx(styles.wrapper, sessionId === null ? styles.home : styles.session)}
+      data-glass="composer"
+      onPointerMove={({ currentTarget, clientX }) => {
+        if (!document.body.hasAttribute('data-ds-glass')) {
+          return
+        }
+        const bounds = currentTarget.getBoundingClientRect()
+        currentTarget.style.setProperty('--shine-x', `${Math.round(clientX - bounds.left)}px`)
+      }}
+      onPointerLeave={({ currentTarget }) => currentTarget.style.removeProperty('--shine-x')}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           textareaRef.current?.focus({ preventScroll: true })

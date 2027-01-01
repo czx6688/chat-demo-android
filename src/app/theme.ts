@@ -22,7 +22,11 @@ const toHexColor = (value: string): string | null => {
   if (rgb) {
     const hex = rgb
       .slice(1, 4)
-      .map((part) => Math.max(0, Math.min(255, Number(part))).toString(16).padStart(2, '0'))
+      .map((part) =>
+        Math.max(0, Math.min(255, Number(part)))
+          .toString(16)
+          .padStart(2, '0')
+      )
       .join('')
     return `#${hex}`
   }
@@ -127,6 +131,17 @@ const syncSkin = () => {
 
 /** 首屏渲染前同步应用一次，之后随主题/皮肤设置与系统深浅色变化更新 */
 export const setupTheme = () => {
+  const opaque = window.matchMedia(
+    '(prefers-reduced-transparency: reduce), (forced-colors: active)'
+  )
+  const syncGlass = () => {
+    document.body.toggleAttribute(
+      'data-ds-glass',
+      useSettings.getState().liquidGlass && !opaque.matches
+    )
+  }
+  opaque.addEventListener('change', syncGlass)
+  syncGlass()
   syncSkin()
   syncTheme()
   if (document.readyState !== 'complete') {
@@ -134,7 +149,10 @@ export const setupTheme = () => {
   }
   // 系统深浅色（含 Android 原生的异步校正）与主题、皮肤设置变化都会重新同步
   subscribeOsTheme(syncTheme)
-  useSettings.subscribe(() => {
+  useSettings.subscribe((state, previous) => {
+    if (state.liquidGlass !== previous.liquidGlass) {
+      syncGlass()
+    }
     syncTheme()
     syncSkin()
   })

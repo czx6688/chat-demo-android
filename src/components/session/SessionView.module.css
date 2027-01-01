@@ -3,6 +3,62 @@
   inset: 0;
   display: flex;
   flex-direction: column;
+  isolation: isolate;
+
+  /* 浅色插画最深处也要能看清引用、分支页码等辅助文字。 */
+  :global(body:not([data-ds-dark-theme])) &:has(> img[data-skin-art]) {
+    --dsw-alias-label-tertiary: var(--dsw-alias-label-secondary);
+    --dsw-alias-label-caption: var(--dsw-alias-label-secondary);
+  }
+
+  /* 在新对话插画原来的可用空间内居中，不随消息或输入框增高而移动。 */
+  & > img[data-skin-art] {
+    --welcome-input-height: 130px;
+    --welcome-line-height: 32px;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    margin: auto;
+    /* 桌面端依次为插画间距、问候语、输入框间距、输入框和下方留白。 */
+    bottom: calc(24px + var(--welcome-line-height) + 21px + var(--welcome-input-height) + 64px);
+    width: var(--skin-art-width);
+    height: auto;
+    max-height: var(--skin-art-max-height);
+    object-fit: contain;
+    opacity: 0.15;
+    pointer-events: none;
+    user-select: none;
+
+    :global(body[data-ds-dark-theme]) & {
+      opacity: 0.19;
+    }
+
+    /* 手机端在顶栏与底部输入区之间居中，预留问候语和提示文字。 */
+    @media not all and (min-width: 768px) {
+      top: 60px;
+      bottom: calc(
+        24px + var(--welcome-line-height) + var(--welcome-input-height) + 28px +
+          env(safe-area-inset-bottom, 0px)
+      );
+    }
+
+    @media (max-width: 439px) {
+      --welcome-line-height: 28px;
+      --welcome-input-height: 106px;
+    }
+
+    @media (max-width: 335px) {
+      --welcome-input-height: 152px;
+    }
+
+    @media (max-height: 480px),
+      (forced-colors: active),
+      (prefers-contrast: more),
+      (prefers-reduced-transparency: reduce),
+      print {
+      display: none;
+    }
+  }
 }
 
 .header {
@@ -47,6 +103,13 @@
     var(--dsw-alias-bg-base) 30%,
     var(--dsw-alias-bg-base) 100%
   );
+
+  :global(body[data-ds-glass]) & {
+    background:
+      radial-gradient(ellipse 30% 45% at 30% 46%, var(--glass-pool), transparent),
+      radial-gradient(ellipse 30% 40% at 70% 60%, var(--glass-halo), transparent),
+      linear-gradient(transparent, var(--dsw-alias-bg-base) 60%);
+  }
 }
 
 .caveat {

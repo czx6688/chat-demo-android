@@ -2,6 +2,8 @@ import clsx from 'clsx'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
+import { useSettings } from '../../services/settings.js'
+import { SkinArt } from '../SkinArt.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
 import { MessageList } from '../messages/MessageList.js'
 import { MobileHeader } from './MobileHeader.js'
@@ -19,9 +21,11 @@ export const SessionView = ({
 }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
+  const skin = useSettings((state) => state.skin)
   const title = session.title || t('untitledChat')
   return (
     <div className={styles.view}>
+      <SkinArt skin={skin} />
       {isMobile ? (
         <MobileHeader title={title} />
       ) : (

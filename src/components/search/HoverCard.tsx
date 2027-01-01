@@ -42,6 +42,7 @@ export const HoverCard = ({
             <div
               ref={floatingRef}
               className={styles.card}
+              data-glass="popup"
               style={position ?? { top: 0, left: 0, visibility: 'hidden' }}
               onMouseEnter={cancel}
               onMouseLeave={() => schedule(false, LEAVE_DELAY)}

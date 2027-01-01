@@ -12,7 +12,7 @@
 &emsp;&ensp;
 [![Source checks](https://github.com/czx6688/chat-demo-android/actions/workflows/ci.yml/badge.svg)](https://github.com/czx6688/chat-demo-android/actions/workflows/ci.yml)&ensp;[![MIT](https://img.shields.io/badge/license-MIT-475569)](LICENSE)
 
-**[<sub><img src="docs/images/download.svg" width="20" alt=""></sub> 下载 Android 安装包 · 1.3.0](https://github.com/czx6688/chat-demo-android/releases/download/v1.3.0/Chat-Demo-1.3.0.apk)**<br>
+**[<sub><img src="docs/images/download.svg" width="20" alt=""></sub> 下载 Android 安装包 · 1.4.0](https://github.com/czx6688/chat-demo-android/releases/download/v1.4.0/Chat-Demo-1.4.0.apk)**<br>
 · [全部版本](https://github.com/czx6688/chat-demo-android/releases)&emsp;&emsp;· [构建指南](#本地开发)
 
 </div>
@@ -36,7 +36,7 @@ Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/d
   支持固定比例裁剪、长图定位、旋转微调、翻转、亮度、对比度、饱和度、马赛克、涂鸦和可移动文字。静态 JPEG、PNG 和 WebP 均在设备本地编辑。
 - 支持 **Markdown、语法高亮、KaTeX 公式和 Mermaid 图表**。
 - 支持**语音输入和朗读**，相关请求使用 DeepSeek API。语音输入需要麦克风权限。
-- 支持[自主皮肤更换](#皮肤预览)，目前支持原版，尊贵黑金，樱粉，琥珀，青翠皮肤。
+- 可在[九款皮肤](#皮肤预览)中自由切换，也可单独开启**液态玻璃**。
 
 ## 📊 与 DeepSeek 免费网页版有什么区别？
 
@@ -46,7 +46,7 @@ Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/d
 | :---: | :--- | :--- |
 | **使用额度** | 免费使用，受平台额度限制，<br>不支持7天以上未聊的长对话 | 按 API 实际用量计费，<br>上下文文本限制为1M |
 | **内容安全审核** | 采用官方网页版严格审核机制，<br>自动撤回违反策略的回答 | 采用 API 默认安全检测等级（LOW） |
-| **个性化外观** | 官方提供的界面 | 五种自主设计的主题皮肤，<br>支持深浅色模式 |
+| **个性化外观** | 官方提供的界面 | 五款经典皮肤、四款插画皮肤，<br>支持深浅色模式和液态玻璃 |
 | **图片处理** | 使用官方提供的附件功能 | 内置图片裁剪、旋转、马赛克、<br>涂鸦及文字编辑 |
 | **时间感知** | 需主动联网搜索感知时间 | 主动提供设备本地精确日期、<br>时间及所在时区 |
 
@@ -56,7 +56,21 @@ Chat Demo 是一个基于 [DeepSeek 官方开源 Chat Demo](https://github.com/d
 
 ## 🎨 皮肤预览
 
-![五种皮肤预览（经典蓝、尊贵黑金、樱粉、琥珀、青翠）](docs/images/skin-preview.png)
+在 **设置 → 通用设置** 中选择皮肤。**液态玻璃**默认关闭，可搭配任意皮肤使用。
+
+**插画皮肤**　星轨 · 潮汐 · 落日 · 水墨
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/illustrated-dark.jpg">
+  <img src="docs/images/illustrated-light.jpg" alt="星轨、潮汐、落日、水墨的新对话页面，以及开启液态玻璃的通用设置">
+</picture>
+
+<details>
+<summary><strong>经典皮肤</strong>　经典蓝 · 尊贵黑金 · 樱粉 · 琥珀 · 青翠</summary>
+
+![五款经典皮肤预览](docs/images/skin-preview.png)
+
+</details>
 
 ## 🧩 技术栈
 

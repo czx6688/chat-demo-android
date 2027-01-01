@@ -42,6 +42,25 @@
   }
 }
 
+/* 仅让遮罩底色渐变，以免透明度动画阻断面板对背景的采样。 */
+@keyframes tint-overlay {
+  from {
+    background-color: transparent;
+  }
+}
+
+:global(body[data-ds-glass]) .overlay {
+  backdrop-filter: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation-name: tint-overlay;
+
+    &[data-closing='true'] {
+      animation-direction: reverse;
+    }
+  }
+}
+
 .overlay {
   --overlay-opacity: 0.36;
   position: fixed;
@@ -86,6 +105,12 @@
     0 0 4px 0 rgba(0, 0, 0, 0.02),
     0 12px 32px 0 rgba(0, 0, 0, 0.08);
   animation: dialog-in 240ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+
+  :global(body[data-ds-glass]) & {
+    background-color: var(--glass-float);
+    backdrop-filter: blur(20px) saturate(165%);
+    box-shadow: var(--glass-depth);
+  }
 
   .overlay[data-closing='true'] & {
     animation: dialog-out 160ms var(--ds-ease-in-out, ease-in-out) both;

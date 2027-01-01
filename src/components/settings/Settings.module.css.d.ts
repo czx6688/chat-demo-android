@@ -1,4 +1,5 @@
 declare const styles: {
+  readonly "overlay": string;
   readonly "dialog": string;
   readonly "dialogMain": string;
   readonly "navigation": string;
@@ -6,6 +7,7 @@ declare const styles: {
   readonly "navItemActive": string;
   readonly "content": string;
   readonly "cell": string;
+  readonly "group": string;
   readonly "row": string;
   readonly "text": string;
   readonly "label": string;
@@ -16,10 +18,17 @@ declare const styles: {
   readonly "citySelect": string;
   readonly "regionSelect": string;
   readonly "theme": string;
+  readonly "glassSetting": string;
   readonly "themeOptions": string;
   readonly "themeOption": string;
   readonly "themeOptionSelected": string;
   readonly "description": string;
+  readonly "classicSkins": string;
+  readonly "illustratedSkins": string;
+  readonly "skinOption": string;
+  readonly "skinOptionSelected": string;
+  readonly "skinSwatch": string;
+  readonly "skinCheck": string;
   readonly "error": string;
   readonly "apiKey": string;
   readonly "apiKeySaved": string;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- Add four illustrated skins (Orbit, Tide, Sunset and Ink Wash) alongside the five classic skins. The illustrations fade into the background during a conversation.
+- Enable Liquid Glass in Settings → General to add translucent controls to the composer, sidebar, menus, settings and photo editor. It is off by default and respects reduced transparency and forced colors.
+
 ## 1.2.0
 
 - **Privacy change on Android** — With an API key configured, the app now uploads missing images from the current branch of chats updated in the last seven days to the DeepSeek Files API, newest chat first. This runs by default while the app is online and in the foreground, including after an import, even if you never open a chat or send a message. Older chats are prepared when opened. This uses network data and remote storage. There is no settings toggle. Preparation sends no chat text or documents and makes no model request.

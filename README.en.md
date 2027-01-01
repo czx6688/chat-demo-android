@@ -12,7 +12,7 @@ A third-party Android client built on [DeepSeek’s open-source Chat Demo](https
 &emsp;&ensp;
 [![Source checks](https://github.com/czx6688/chat-demo-android/actions/workflows/ci.yml/badge.svg)](https://github.com/czx6688/chat-demo-android/actions/workflows/ci.yml)&ensp;[![MIT](https://img.shields.io/badge/license-MIT-475569)](LICENSE)
 
-**[<sub><img src="docs/images/download.svg" width="20" alt=""></sub> Download APK · 1.3.0](https://github.com/czx6688/chat-demo-android/releases/download/v1.3.0/Chat-Demo-1.3.0.apk)**<br>
+**[<sub><img src="docs/images/download.svg" width="20" alt=""></sub> Download APK · 1.4.0](https://github.com/czx6688/chat-demo-android/releases/download/v1.4.0/Chat-Demo-1.4.0.apk)**<br>
 · [All releases](https://github.com/czx6688/chat-demo-android/releases)&emsp;&emsp;· [Build guide](#development)
 
 </div>
@@ -38,7 +38,7 @@ Enter your own **DeepSeek API key** in the app. API usage is billed to your Deep
   Tools include fixed-ratio cropping, navigation within long images, fine rotation, flipping, brightness, contrast, saturation, mosaic, drawing and movable text. The app edits still JPEG, PNG and WebP images locally.
 - Display **Markdown, syntax-highlighted code, KaTeX formulas and Mermaid diagrams**.
 - Use **voice input and read-aloud** through the DeepSeek API. Voice input requires microphone permission.
-- Switch between [five themes](#theme-preview) — Classic Blue, Black & Gold, Sakura Pink, Amber and Jade Green.
+- Choose from [nine skins](#theme-preview) and turn **Liquid Glass** on or off independently.
 
 ## 📊 How does Chat Demo Android compare with DeepSeek’s free web app?
 
@@ -46,7 +46,7 @@ Enter your own **DeepSeek API key** in the app. API usage is billed to your Deep
 | --- | --- | --- |
 | **Usage and billing** | Free with usage limits. You can’t resume long conversations after 7 or more days of inactivity. | Billed based on actual API usage, with a 1M-token context window |
 | **Content moderation** | The web app applies strict moderation rules and automatically withdraws replies that violate them | Uses the API’s default safety level (LOW) |
-| **Appearance** | DeepSeek’s standard interface | Five custom themes, each with light and dark modes |
+| **Appearance** | DeepSeek’s standard interface | Five classic skins and four illustrated skins, all with light and dark modes and optional Liquid Glass |
 | **Image editing** | DeepSeek’s built-in attachment tools | Built-in tools for cropping, rotation, pixelation, drawing and text editing |
 | **Time awareness** | Requires a web search to check the current time | Automatically provides the device’s exact local date, time and time zone |
 
@@ -54,7 +54,21 @@ Enter your own **DeepSeek API key** in the app. API usage is billed to your Deep
 
 ## 🎨 Theme preview
 
-![Five themes (Classic Blue, Black & Gold, Sakura Pink, Amber and Jade Green)](docs/images/skin-preview.png)
+Choose a skin in **Settings → General**. **Liquid Glass** is off by default and works with any skin.
+
+**Illustrated skins**　Orbit · Tide · Sunset · Ink Wash
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/illustrated-dark.jpg">
+  <img src="docs/images/illustrated-light.jpg" alt="New chats in Orbit, Tide, Sunset and Ink Wash, followed by General settings with Liquid Glass enabled">
+</picture>
+
+<details>
+<summary><strong>Classic skins</strong>　Classic Blue · Royal Black Gold · Rose · Amber · Jade</summary>
+
+![Five classic skins](docs/images/skin-preview.png)
+
+</details>
 
 ## 🧩 Technology stack
 

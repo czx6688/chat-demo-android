@@ -2,6 +2,7 @@
   position: absolute;
   inset: 0;
   display: flex;
+  background-image: var(--skin-sky, none);
 }
 
 .welcome {
@@ -18,6 +19,7 @@
 
 .greeting {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   margin-bottom: 21px;
@@ -26,6 +28,16 @@
   font-weight: 600;
   text-align: center;
   color: var(--dsw-alias-label-primary);
+
+  & > img {
+    display: block;
+    width: var(--skin-art-width);
+    height: auto;
+    object-fit: contain;
+    max-height: var(--skin-art-max-height);
+    margin-bottom: 24px;
+    pointer-events: none;
+  }
 }
 
 @media (max-width: 439px) {
@@ -51,8 +63,12 @@
   }
 
   .greeting {
-    flex-shrink: 0;
+    min-height: 0;
     margin: auto 0;
+
+    & > img {
+      min-height: 0;
+    }
   }
 
   .caveat {
@@ -64,5 +80,12 @@
     text-align: center;
     color: var(--dsw-alias-label-tertiary);
     user-select: none;
+  }
+}
+
+/* 软键盘弹出、横屏及小窗口优先保留输入空间。 */
+@media (max-height: 480px) {
+  .greeting > img {
+    display: none;
   }
 }

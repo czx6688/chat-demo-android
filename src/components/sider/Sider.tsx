@@ -83,7 +83,7 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
   }, [hasMore, sessionsLoadingMore])
 
   return (
-    <div className={clsx(styles.sider, mobile && styles.mobile)}>
+    <div className={clsx(styles.sider, mobile && styles.mobile)} data-glass="sidebar">
       <div className={styles.top}>
         <div className={styles.appName}>{t('appName')}</div>
         <IconButton

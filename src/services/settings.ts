@@ -8,13 +8,13 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 皮肤：经典蓝（官方默认）与四套定制配色，每套都带浅色/深色两套变量 */
-export type SkinId = 'classic' | 'black-gold' | 'rose' | 'amber' | 'jade'
+/** 设置页顺序与本地存储共用这份清单，每套皮肤都支持浅色和深色。 */
+export const CLASSIC_SKINS = ['classic', 'black-gold', 'rose', 'amber', 'jade'] as const
+export const ILLUSTRATED_SKINS = ['orbit', 'tide', 'sunset', 'ink'] as const
+const SKIN_IDS = [...CLASSIC_SKINS, ...ILLUSTRATED_SKINS]
+export type SkinId = (typeof SKIN_IDS)[number]
 
-/** 皮肤值来自 localStorage，读取时只接受已定义的 ID */
-const SKIN_IDS: SkinId[] = ['classic', 'black-gold', 'rose', 'amber', 'jade']
-
-/** 本机设置：Android 密钥由 Keystore 保护，localStorage 仅保存语言、主题、皮肤、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 本机设置：Android 密钥由 Keystore 保护，localStorage 仅保存语言、主题、皮肤、液态玻璃、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   autoCity: boolean
   prepareHistoryImages: boolean
@@ -23,6 +23,7 @@ type Settings = {
   locale: Locale
   themePreference: ThemePreference
   skin: SkinId
+  liquidGlass: boolean
   location: UserLocation | null
   ttsVoice: TtsVoice
   thinking: boolean
@@ -36,6 +37,7 @@ const KEYS = {
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
   skin: 'chat-demo:skin',
+  liquidGlass: 'chat-demo:liquid-glass',
   ttsVoice: 'chat-demo:tts-voice',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
@@ -99,7 +101,7 @@ const initialThemePreference = (): ThemePreference => {
 /** 未保存过时使用经典蓝皮肤 */
 const initialSkin = (): SkinId => {
   const saved = read(KEYS.skin)
-  return SKIN_IDS.includes(saved as SkinId) ? (saved as SkinId) : 'classic'
+  return SKIN_IDS.find((id) => id === saved) ?? 'classic'
 }
 
 /** 未保存过时使用服务端默认音色 stella（海星） */
@@ -114,6 +116,7 @@ export const useSettings = create<Settings>(() => ({
   location: initialLocation(),
   themePreference: initialThemePreference(),
   skin: initialSkin(),
+  liquidGlass: read(KEYS.liquidGlass) === 'true',
   ttsVoice: initialTtsVoice(),
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
@@ -154,6 +157,11 @@ export const setThemePreference = (themePreference: ThemePreference) => {
 export const setSkin = (skin: SkinId) => {
   write(KEYS.skin, skin)
   useSettings.setState({ skin })
+}
+
+export const setLiquidGlass = (liquidGlass: boolean) => {
+  write(KEYS.liquidGlass, String(liquidGlass))
+  useSettings.setState({ liquidGlass })
 }
 
 export const setTtsVoice = (ttsVoice: TtsVoice) => {

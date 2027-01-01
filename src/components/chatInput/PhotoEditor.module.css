@@ -46,6 +46,81 @@
   background: transparent;
 }
 
+/* 只在操作区透光。画布、取景框和调色板保持原色。 */
+:global(body[data-ds-glass]) .editor {
+  --editor-inset: var(--glass-recess);
+  background:
+    radial-gradient(ellipse 75% 24% at 92% 0%, var(--glass-pool), transparent),
+    radial-gradient(ellipse 70% 40% at 15% 105%, var(--glass-pool), transparent),
+    radial-gradient(ellipse 65% 35% at 90% 104%, var(--glass-halo), transparent),
+    var(--editor-surface);
+
+  .header,
+  .controls,
+  .textPanel {
+    border-color: var(--glass-edge);
+    background: var(--glass-sheen), var(--glass-panel);
+    backdrop-filter: blur(18px) saturate(155%);
+  }
+
+  .header {
+    box-shadow: 0 2px 14px -6px var(--glass-shadow);
+  }
+
+  .controls,
+  .textPanel {
+    box-shadow: var(--glass-depth);
+  }
+
+  :is(.toolbar, .ratios, .textStyleRow, .textAlignment, .textEntry textarea) {
+    background: var(--glass-recess);
+    box-shadow: var(--glass-recess-shadow);
+    border-color: transparent;
+  }
+
+  .textEntry textarea:focus-visible {
+    border-color: var(--editor-accent);
+  }
+
+  .textEntry button {
+    white-space: nowrap;
+  }
+
+  :is(
+    .back,
+    .undo,
+    .rotateActions button,
+    .slider button,
+    .segments button,
+    .textActions button,
+    .textEntry button:not(.primary)
+  ) {
+    background: var(--glass-surface);
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-control);
+  }
+
+  .primary {
+    box-shadow: var(--glass-control);
+    background-image: var(--glass-primary-sheen);
+  }
+
+  :is(.toolbar, .ratios, .segments, .textStyleRow, .textAlignment) button[aria-pressed='true'],
+  .addText,
+  .apply {
+    background: linear-gradient(145deg, var(--glass-lustre), transparent 70%), var(--glass-float);
+    color: var(--editor-selected-ink);
+    border-color: var(--editor-selected-line);
+    box-shadow: var(--glass-control);
+  }
+
+  .slider input::-webkit-slider-thumb {
+    box-shadow:
+      var(--glass-control),
+      0 0 0 1px var(--editor-accent);
+  }
+}
+
 .header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;

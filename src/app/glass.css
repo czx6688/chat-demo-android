@@ -1,0 +1,158 @@
+/* 液态玻璃只装饰操作区。旧版 WebView 不支持背景模糊时保留实色底。 */
+body[data-ds-glass] {
+  --glass-tone: var(--dsw-alias-brand-primary);
+  --glass-accent: #75d8fa;
+  --glass-panel: var(--dsw-alias-bg-layer-2);
+  --glass-input: var(--dsw-specific-input-major);
+  --glass-side: var(--dsw-specific-sidebar-fill);
+  --glass-float: var(--dsw-alias-bg-layer-2);
+  --glass-surface:
+    linear-gradient(125deg, var(--glass-button), transparent 50%, var(--glass-button)),
+    var(--glass-panel);
+  --glass-key:
+    linear-gradient(150deg, var(--glass-lustre), transparent 65%),
+    color-mix(in srgb, var(--glass-tone) 11%, var(--glass-button));
+  --glass-action: var(--glass-key);
+  --glass-primary-sheen: linear-gradient(155deg, var(--glass-floor), transparent 52%);
+  --glass-danger: #a81931;
+  --glass-recess: color-mix(in srgb, var(--glass-tone) 9%, transparent);
+  --glass-recess-shadow: inset 0 1px 3px var(--glass-shadow), 0 1px 0 var(--glass-floor);
+  --glass-lustre: rgb(255 255 255 / 70%);
+  --glass-edge: rgb(255 255 255 / 36%);
+  --glass-button: rgb(255 255 255 / 34%);
+  --glass-rim: rgb(255 255 255 / 52%);
+  --glass-floor: rgb(255 255 255 / 22%);
+  --glass-shadow: rgb(24 37 65 / 12%);
+  --glass-control:
+    inset 0 1px 1px var(--glass-rim), inset 0 -1px 1px var(--glass-floor),
+    0 2px 6px -2px var(--glass-shadow);
+  --glass-pool: color-mix(in srgb, var(--glass-tone) 25%, transparent);
+  --glass-halo: color-mix(in srgb, var(--glass-accent) 32%, transparent);
+  --glass-sheen:
+    radial-gradient(ellipse 56% 92% at 3% 0%, var(--glass-lustre), transparent),
+    linear-gradient(124deg, var(--glass-button), transparent 36% 67%, var(--glass-button));
+  --glass-depth:
+    inset 1px 1px 1px var(--glass-rim), inset -1px -1px 1px var(--glass-floor),
+    inset 0 -4px 10px var(--glass-button), 0 0 0 1px var(--dsw-alias-border-l1),
+    0 5px 12px -5px var(--glass-shadow), 0 16px 36px -9px var(--glass-shadow);
+}
+
+body[data-ds-dark-theme][data-ds-glass] {
+  --glass-danger: #ffafb7;
+  --glass-tone: color-mix(in srgb, var(--dsw-alias-brand-primary) 78%, black);
+  --glass-edge: rgb(255 255 255 / 17%);
+  --glass-lustre: rgb(255 255 255 / 10%);
+  --glass-button: rgb(255 255 255 / 5%);
+  --glass-rim: rgb(255 255 255 / 32%);
+  --glass-floor: rgb(255 255 255 / 14%);
+  --glass-shadow: rgb(0 0 0 / 34%);
+}
+
+body[data-ds-glass][data-ds-skin='orbit'] {
+  --glass-accent: #f3a8dc;
+}
+body[data-ds-glass][data-ds-skin='tide'] {
+  --glass-accent: #4ce6cb;
+}
+body[data-ds-glass][data-ds-skin='sunset'] {
+  --glass-accent: #ffb443;
+}
+body[data-ds-glass][data-ds-skin='ink'] {
+  --glass-accent: #93a9ab;
+}
+body[data-ds-glass][data-ds-skin='rose'] {
+  --glass-accent: #ffa497;
+}
+body[data-ds-glass][data-ds-skin='jade'] {
+  --glass-accent: #a1cf75;
+}
+body[data-ds-glass][data-ds-skin='amber'] {
+  --glass-accent: #ffcc62;
+}
+body[data-ds-glass][data-ds-skin='black-gold'] {
+  --glass-accent: #dfb157;
+  --glass-action: linear-gradient(150deg, rgb(62 50 32 / 96%), rgb(20 17 11 / 95%));
+  --glass-primary-sheen: var(--glass-action);
+}
+
+body[data-ds-glass][data-ds-skin='black-gold'][data-ds-dark-theme] {
+  --glass-action: linear-gradient(150deg, #3b3223, #16120b);
+}
+
+@supports (backdrop-filter: blur(1px)) and (color: color-mix(in srgb, white, black)) {
+  body[data-ds-glass] {
+    --glass-panel: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 46%, transparent);
+    --glass-float: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 76%, transparent);
+    --glass-input: color-mix(in srgb, var(--dsw-specific-input-major) 50%, transparent);
+    --glass-side: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 32%, transparent);
+  }
+}
+
+/* 浮层下可能仍有文字，保留比面板更厚的底色。 */
+body[data-ds-glass] [data-glass='popup'] {
+  border-color: var(--glass-edge);
+  background: var(--glass-sheen), var(--glass-float);
+  backdrop-filter: blur(20px) saturate(155%);
+  box-shadow: var(--glass-depth);
+}
+
+body[data-ds-glass] [data-glass='popup'] [aria-selected='true'] {
+  background: var(--glass-key);
+  box-shadow: var(--glass-control);
+}
+
+body[data-ds-glass] [data-glass='composer'] {
+  position: relative;
+  border-radius: 30px;
+  border-color: var(--glass-edge);
+  background: var(--glass-sheen), var(--glass-input);
+  backdrop-filter: blur(12px) saturate(165%);
+  box-shadow: var(--glass-depth);
+  --dsw-alias-label-caption: var(--dsw-alias-label-secondary);
+}
+
+/* 只在弧形边缘保留一条细高光。 */
+body[data-ds-glass] [data-glass='composer']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 24% 50% at var(--shine-x, 22%) 0%, var(--glass-rim), transparent),
+    linear-gradient(135deg, var(--glass-rim), transparent 24% 68%, var(--glass-rim));
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+body[data-ds-glass] [data-glass='composer']:focus-within {
+  border-color: var(--dsw-alias-button-ghost-active-border);
+  box-shadow:
+    var(--glass-depth),
+    0 0 0 3px var(--dsw-alias-interactive-bg-hover);
+}
+
+body[data-ds-glass] [data-glass='sidebar'] {
+  border-right: 0;
+  background:
+    linear-gradient(145deg, var(--glass-lustre), transparent 26% 76%, var(--glass-button)),
+    var(--glass-side);
+  backdrop-filter: blur(15px) saturate(155%);
+  box-shadow: 4px 0 18px -6px var(--glass-shadow);
+}
+
+@media (max-width: 767px) {
+  body[data-ds-glass] [data-glass='sidebar'] {
+    border-radius: 0 28px 28px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-ds-glass] [data-glass='composer']::before {
+    --shine-x: 22%;
+  }
+}

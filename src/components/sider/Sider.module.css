@@ -72,6 +72,16 @@
       inset 0 1px 1px rgba(255, 255, 255, 0.1),
       0 2px 4px rgba(106, 111, 117, 0.08);
   }
+
+  :global(body[data-ds-glass]) & {
+    background: var(--glass-sheen), var(--glass-button);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-control);
+
+    &:hover {
+      background-color: var(--glass-panel);
+    }
+  }
 }
 
 .newChatIcon {
@@ -115,6 +125,13 @@
   color: var(--dsw-alias-label-tertiary);
   background-color: var(--dsw-specific-sidebar-fill);
   user-select: none;
+
+  :global(body[data-ds-glass]) & {
+    color: var(--dsw-alias-label-secondary);
+    background-color: var(--glass-side);
+    backdrop-filter: blur(12px);
+    border-radius: 8px;
+  }
 }
 
 /* 会话列表分页：滚动哨兵自动加载，按钮作为回退入口 */
@@ -296,6 +313,14 @@
 
   :global([data-ds-dark-theme]) & {
     background-color: rgba(0, 0, 0, 0.5);
+  }
+
+  :global(body[data-ds-glass]) & {
+    background-color: rgb(0 0 0 / 14%);
+  }
+
+  :global(body[data-ds-glass][data-ds-dark-theme]) & {
+    background-color: rgb(0 0 0 / 22%);
   }
 
   &[data-closing='true'] {

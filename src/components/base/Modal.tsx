@@ -16,6 +16,7 @@ export const Modal = ({
   footer,
   closable = false,
   className,
+  overlayClassName,
   mainClassName,
   closing = false,
   onClose,
@@ -26,6 +27,7 @@ export const Modal = ({
   /** 标题栏右侧显示关闭按钮 */
   closable?: boolean
   className?: string
+  overlayClassName?: string
   /** 内容区的 class */
   mainClassName?: string
   /** 正在播放退场动画：保留 DOM 但不响应点击 */
@@ -53,7 +55,7 @@ export const Modal = ({
 
   return createPortal(
     <div
-      className={styles.overlay}
+      className={clsx(styles.overlay, overlayClassName)}
       data-closing={closing ? 'true' : undefined}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >

@@ -57,6 +57,10 @@
   color: var(--dsw-alias-label-secondary);
   transform: translateY(-50%);
   pointer-events: none;
+
+  :global(body[data-ds-glass]) & {
+    color: inherit;
+  }
 }
 
 .menu {

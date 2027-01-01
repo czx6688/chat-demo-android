@@ -4,6 +4,7 @@ import { cityLocation, type CityPermission } from '../../services/chat/deviceCon
 import { setContextPreference } from '../../services/settings.js'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  IconCheckOutline16,
   IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
@@ -24,17 +25,21 @@ import { useChatStore } from '../../services/chat/store.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setLiquidGlass,
   setLocale,
   setLocation,
   setSkin,
   setThemePreference,
   setTtsVoice,
+  CLASSIC_SKINS,
+  ILLUSTRATED_SKINS,
   useSettings,
   type SkinId,
   type ThemePreference,
 } from '../../services/settings.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
+import { SkinArt } from '../SkinArt.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
@@ -43,7 +48,7 @@ import { closeSettings, useSettingsDialog, type SettingsSection } from './settin
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）与「数据管理」（API Key、导入、导出、删除）。
+ * 设置弹窗：分「通用设置」（主题、皮肤、语言、朗读音色、位置、版本号）与「数据管理」（API Key、导入、导出、删除）。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -61,12 +66,12 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
 ]
 
+// 构建时由 Rspack 从 package.json 写入。
+const appVersion = document.querySelector<HTMLMetaElement>('meta[name="application-version"]')?.content
+
 const SettingsContent = ({ closing }: { closing: boolean }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
-  const appVersion = document.querySelector<HTMLMetaElement>(
-    'meta[name="application-version"]'
-  )?.content
   // 打开时按调用方指定的分组选中，之后在弹窗内切换
   const [section, setSection] = useState(() => useSettingsDialog.getState().section)
   // 切换分组不丢失正在输入的 API Key 与导入状态
@@ -81,6 +86,7 @@ const SettingsContent = ({ closing }: { closing: boolean }) => {
         title={t('appName') + ' · ' + t('settings')}
         closable
         className={styles.dialog}
+        overlayClassName={styles.overlay}
         mainClassName={styles.dialogMain}
         closing={closing}
         onClose={() => {
@@ -108,11 +114,16 @@ const SettingsContent = ({ closing }: { closing: boolean }) => {
           {section === 'general' ? (
             <>
               <ThemeSetting />
+              <GlassSetting />
               <SkinSetting />
-              <LocaleSetting />
-              <TtsVoiceSetting />
-              {!isAndroid && <LocationSetting />}
-              <ContextSettings />
+              <div className={styles.group}>
+                <LocaleSetting />
+                <TtsVoiceSetting />
+                {!isAndroid && <LocationSetting />}
+              </div>
+              <div className={styles.group}>
+                <ContextSettings />
+              </div>
               {appVersion && (
                 <SettingCell
                   label={t('appVersion')}
@@ -124,8 +135,10 @@ const SettingsContent = ({ closing }: { closing: boolean }) => {
           ) : (
             <>
               <ApiKeyField editor={apiKeyEditor} />
-              <ImportHistory historyImport={historyImport} disabled={historyBusy} />
-              <ExportHistory disabled={historyBusy} />
+              <div className={styles.group}>
+                <ImportHistory historyImport={historyImport} disabled={historyBusy} />
+                <ExportHistory disabled={historyBusy} />
+              </div>
               <SettingCell
                 label={t('deleteAllSessions')}
                 status={null}
@@ -513,61 +526,71 @@ const ThemeSetting = () => {
   )
 }
 
-/** 皮肤选项：每套皮肤提供浅色/深色两套配色，色环用于预览主色 */
-const skinOptions: { value: SkinId; label: TranslationKey; preview: string }[] = [
-  {
-    value: 'classic',
-    label: 'skinClassic',
-    preview: 'linear-gradient(135deg, #e8f0ff 38%, #4d6bfe 62%)',
-  },
-  {
-    value: 'black-gold',
-    label: 'skinBlackGold',
-    preview: 'linear-gradient(135deg, #16120c 38%, #d4af37 62%)',
-  },
-  {
-    value: 'rose',
-    label: 'skinRose',
-    preview: 'linear-gradient(135deg, #ffe3ec 38%, #d6336c 62%)',
-  },
-  {
-    value: 'amber',
-    label: 'skinAmber',
-    preview: 'linear-gradient(135deg, #fff1cf 38%, #d99400 62%)',
-  },
-  {
-    value: 'jade',
-    label: 'skinJade',
-    preview: 'linear-gradient(135deg, #d9f5e5 38%, #12805c 62%)',
-  },
-]
+const GlassSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.liquidGlass)
+  return (
+    <label className={styles.glassSetting}>
+      {t('settingsLiquidGlass')}
+      <input
+        type="checkbox"
+        role="switch"
+        checked={enabled}
+        onChange={(event) => setLiquidGlass(event.currentTarget.checked)}
+      />
+    </label>
+  )
+}
 
-/** 皮肤设置：与主题独立，切换后立即生效并持久保存 */
+const skinLabels: Record<SkinId, TranslationKey> = {
+  classic: 'skinClassic',
+  'black-gold': 'skinBlackGold',
+  rose: 'skinRose',
+  amber: 'skinAmber',
+  jade: 'skinJade',
+  orbit: 'skinOrbit',
+  tide: 'skinTide',
+  sunset: 'skinSunset',
+  ink: 'skinInk',
+}
+
+/** 两组共享一项偏好，方向键可以连续切换所有皮肤。 */
 const SkinSetting = () => {
   const t = useTranslate()
   const skin = useSettings((state) => state.skin)
-  const label = t('settingsSkin')
+  const renderOption = (id: SkinId) => (
+    <label
+      key={id}
+      data-preview={id}
+      className={clsx(styles.skinOption, skin === id && styles.skinOptionSelected)}
+    >
+      <input
+        type="radio"
+        name="skin"
+        value={id}
+        checked={skin === id}
+        onChange={() => setSkin(id)}
+      />
+      <span className={styles.skinSwatch} aria-hidden="true">
+        <SkinArt skin={id} />
+      </span>
+      {t(skinLabels[id])}
+      {skin === id && (
+        <span className={styles.skinCheck} aria-hidden="true">
+          <IconCheckOutline16 />
+        </span>
+      )}
+    </label>
+  )
   return (
-    <div className={styles.theme}>
-      {label}
-      <div role="radiogroup" aria-label={label} className={styles.skinOptions}>
-        {skinOptions.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={skin === option.value}
-            className={clsx(styles.skinOption, skin === option.value && styles.skinOptionSelected)}
-            onClick={() => setSkin(option.value)}
-          >
-            <span
-              className={styles.skinSwatch}
-              style={{ background: option.preview }}
-              aria-hidden="true"
-            />
-            {t(option.label)}
-          </button>
-        ))}
+    <div role="radiogroup" aria-label={t('settingsSkin')} className={styles.theme}>
+      {t('classicSkins')}
+      <div role="group" aria-label={t('classicSkins')} className={styles.classicSkins}>
+        {CLASSIC_SKINS.map(renderOption)}
+      </div>
+      {t('illustratedSkins')}
+      <div role="group" aria-label={t('illustratedSkins')} className={styles.illustratedSkins}>
+        {ILLUSTRATED_SKINS.map(renderOption)}
       </div>
     </div>
   )
